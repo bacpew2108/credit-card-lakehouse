@@ -7,7 +7,7 @@ Task publish_run_report (task cuối của dag_monthly, dag_rebuild) gọi job n
 thành công: ghi một dòng SUCCESS gồm số dòng của các tháng ở từng tầng, số bản ghi bị cách ly, số
 rule PASS/WARN/BLOCK theo kết quả mới nhất và thời gian chạy. Đây là nguồn cho Q10 và dashboard D4.
 
-Khi một task thất bại, on_failure_callback (airflow/dags/pipeline.py) gọi record_failure(): ghi một
+Khi một task thất bại, on_failure_callback (airflow/dags/alerts.py) gọi record_failure(): ghi một
 dòng BLOCKED nếu chính lần chạy này ghi rule BLOCK vào dq_results, còn lại là FAILED, kèm tên task
 và lý do. Chạy lại thành công thì có thêm dòng SUCCESS; dòng mới nhất của một run_id có hiệu lực.
 """
@@ -87,21 +87,28 @@ def write(spark, run_id, dag_id, months, status, started_at, failed_task=None, m
     return row
 
 
-def record_failure(run_id, dag_id, task_id, months, error, started_at=None):
-    """Ghi dòng thất bại của một lần chạy (gọi từ on_failure_callback) → (status, message).
+def failure_status(blocks, error):
+    """blocks: mô tả các rule BLOCK mà chính lần chạy này ghi vào dq_results; error: thông báo lỗi của task.
+    → (status, message). BLOCKED khi có rule BLOCK, hoặc khi job dừng vì kết quả của dữ liệu mà không tự
+    ghi rule (thông báo bắt đầu bằng [BLOCK], VD Gold bị chặn bởi R13 của lần quét trước, dựng lại không
+    trùng khớp); còn lại FAILED."""
+    if blocks:
+        return "BLOCKED", "; ".join(blocks)
+    return ("BLOCKED" if str(error).startswith("[BLOCK]") else "FAILED"), error
 
-    BLOCKED khi chính lần chạy này (run_id) đã ghi rule BLOCK vào dq_results: message liệt kê rule
-    và details. Còn lại là FAILED với thông báo lỗi của task.
-    """
+
+def record_failure(run_id, dag_id, task_id, months, error, started_at=None):
+    """Ghi dòng thất bại của một lần chạy (gọi từ on_failure_callback) → (status, message), xem
+    failure_status(): message liệt kê rule BLOCK kèm details, hoặc là thông báo lỗi của task."""
     spark = lh.get_spark("run_report_failure")
     try:
-        blocks = (spark.table(lh.DQ_TABLE).where(F.col("run_id") == run_id)
-                  .groupBy("batch_id", "rule_id")
-                  .agg(F.max_by(F.struct("status", "failed_count", "checked_count", "details"), "created_at").alias("r"))
-                  .where(F.col("r.status") == "BLOCK").orderBy("batch_id", "rule_id").collect())
-        status = "BLOCKED" if blocks else "FAILED"
-        message = "; ".join(f"{b.batch_id} {b.rule_id} BLOCK {b.r.failed_count}/{b.r.checked_count}"
-                            + (f" ({b.r.details})" if b.r.details else "") for b in blocks) or error
+        rows = (spark.table(lh.DQ_TABLE).where(F.col("run_id") == run_id)
+                .groupBy("batch_id", "rule_id")
+                .agg(F.max_by(F.struct("status", "failed_count", "checked_count", "details"), "created_at").alias("r"))
+                .where(F.col("r.status") == "BLOCK").orderBy("batch_id", "rule_id").collect())
+        status, message = failure_status(
+            [f"{b.batch_id} {b.rule_id} BLOCK {b.r.failed_count}/{b.r.checked_count}"
+             + (f" ({b.r.details})" if b.r.details else "") for b in rows], error)
         write(spark, run_id, dag_id, months, status, started_at, failed_task=task_id, message=message)
         return status, message
     finally:

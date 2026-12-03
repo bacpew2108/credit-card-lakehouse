@@ -42,13 +42,18 @@ def main():
         ap.error(str(e))
 
     spark = lh.get_spark("load_files_mcc")
+    blocked = None
     try:
         lh.ensure_bronze_table(spark, h.BRONZE_MCC, h.MCC_COLS)
         lh.run_batch(spark, lh.run_id(), h.SRC_MCC, args.batch_id,
                      lambda: load_mcc(spark, args.batch_id),
                      lh.loaded_batches(spark, h.SRC_MCC), args.force)
+    except h.Blocked as e:              # R10 lệch: kết quả của dữ liệu, Airflow không thử lại
+        blocked = str(e)
     finally:
         spark.stop()
+    if blocked:
+        h.exit_block(blocked)
 
 
 if __name__ == "__main__":

@@ -306,7 +306,7 @@ def main():
         spark.stop()
     print(f"DQ {scope}: {len(blocked)} batch bị chặn, {time.time() - t0:.0f}s")
     if blocked:
-        sys.exit("[BLOCK] " + "; ".join(f"{b}: {', '.join(r)}" for b, r in blocked.items()))
+        h.exit_block("[BLOCK] " + "; ".join(f"{b}: {', '.join(r)}" for b, r in blocked.items()))
 
 
 if __name__ == "__main__":

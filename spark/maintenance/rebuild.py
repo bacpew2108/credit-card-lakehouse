@@ -143,7 +143,7 @@ def main():
     if args.cmd == "snapshot":
         print(out)
     elif args.cmd == "verify" and bad:
-        sys.exit(f"[rebuild] dựng lại KHÔNG trùng khớp: {bad} cặp (bảng, tháng) lệch số dòng hoặc tổng tiền")
+        h.exit_block(f"[BLOCK] dựng lại KHÔNG trùng khớp: {bad} cặp (bảng, tháng) lệch số dòng hoặc tổng tiền")
 
 
 if __name__ == "__main__":

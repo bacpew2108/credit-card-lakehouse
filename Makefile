@@ -17,7 +17,7 @@ WAKE := docker system df >/dev/null
 
 
 .DEFAULT_GOAL := help
-.PHONY: help env secrets build up up-core down clean ps logs config profile smoke trino seed seed-status source-sql bronze-ref bronze bronze-range bronze-status silver-ref silver silver-range silver-merchants silver-status dq dq-range dq-ref dq-status gold-ref gold gold-range gold-status storage-status dag-on dag-off dag-trigger dag-runs rebuild runs-status maintenance pan-scan queries verify-queries roles dashboards demo erase test
+.PHONY: help env secrets build up up-core down clean ps logs config profile smoke trino seed seed-status source-sql bronze-ref bronze bronze-range bronze-status silver-ref silver silver-range silver-merchants silver-status dq dq-range dq-ref dq-status gold-ref gold gold-range gold-status storage-status dag-on dag-off dag-trigger dag-runs rebuild runs-status maintenance pan-scan queries verify-queries roles dashboards demo catalog erase test
 
 help: ## Liệt kê các lệnh
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-17s %s\n", $$1, $$2}'
@@ -260,6 +260,9 @@ dashboards: ## Tạo/cập nhật dataset, chart, dashboard D1–D4 trong Supers
 
 demo: ## 8 kịch bản tính năng mục 11.1: make demo [S="2 5"] (mặc định 1–7); kịch bản 8 xóa thật: S=8 CUSTOMER_ID=…
 	$(PY) sql/run_demo.py $(S) $(if $(CUSTOMER_ID),--customer-id $(CUSTOMER_ID))
+
+catalog: ## Danh mục dữ liệu cá nhân: đối chiếu docs/data_catalog.csv với cột thật rồi nạp ops.pipeline.data_catalog [CHECK=1: chỉ đối chiếu]
+	$(PY) sql/data_catalog.py $(if $(CHECK),check,load)
 
 erase: ## Quyền xóa dữ liệu: xóa một khách hàng khỏi Bronze/Silver/Gold, expire snapshot: make erase CUSTOMER_ID=1510 [DRY_RUN=1]
 	@test -n "$(CUSTOMER_ID)" || (echo "Thiếu CUSTOMER_ID, VD: make erase CUSTOMER_ID=1510 (DRY_RUN=1 để chỉ đếm)"; exit 1)

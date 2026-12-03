@@ -136,5 +136,5 @@ Một bảng lỗi không dừng các bảng còn lại; cuối task job thoát 
 - **`airflow dags test` không áp dụng pool `spark`**, nên đừng chạy nó cùng lúc với lần chạy của scheduler.
 - **Thời gian chạy trong `pipeline_runs` tính từ lúc lần chạy thật sự bắt đầu.** `airflow dags test` đặt `start_date` của lần chạy bằng ngày logic, nên job lấy giá trị lớn hơn giữa `start_date` và `run_after`.
 - `pipeline_runs` hiện có các dòng BLOCKED, FAILED của những lần thử lỗi ở trên.
-- Thông báo của dòng FAILED là thông báo chung của BashOperator (`Bash command failed…`); lỗi cụ thể nằm trong log của task.
+- Thông báo của dòng FAILED do lỗi hạ tầng là thông báo chung của BashOperator (`Bash command failed…`); lỗi cụ thể nằm trong log của task. Job dừng vì kết quả của dữ liệu (mã thoát 3) thì thông báo là dòng `[BLOCK] …` cuối cùng job in ra, và dòng có trạng thái BLOCKED.
 - Chưa có truy vấn Q1–Q10 và dashboard (tuần 9), `make erase` và `make demo` (tuần 10).

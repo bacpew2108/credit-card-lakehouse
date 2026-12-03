@@ -215,7 +215,7 @@ Giao dịch của khách hàng đã xóa nằm ở ô Deleted: `mart_card_monthl
 | ops.pipeline.quarantine_transactions | Các cột của bronze.card.transactions_raw + rule_id, reason, run_id, quarantined_at; partition `_batch_id`, ghi đè phần của tháng M mỗi lần chạy | Job Silver |
 | ops.pipeline.pipeline_runs | run_id, dag_id, batch_id, month_count, status (SUCCESS / BLOCKED / FAILED), failed_task, message, source_rows, bronze_rows, silver_rows, quarantine_rows, fact_rows, dq_pass, dq_warn, dq_block, dq_issues, started_at, finished_at, duration_seconds | Task `publish_run_report` (SUCCESS) và `on_failure_callback` (BLOCKED, FAILED) của các DAG, qua `run_report.py`. Chỉ ghi thêm |
 | ops.pipeline.table_stats | run_id, measured_at, table_name, row_count, data_bytes, data_files, snapshots | `storage_report.py --record` (task `table_stats` của `dag_maintenance`): mỗi bảng một dòng mỗi lần đo |
-| ops.pipeline.data_catalog | layer, table_name, column_name, pii_level, treatment, note | Nạp từ [data_catalog.csv](data_catalog.csv) |
+| ops.pipeline.data_catalog | layer, table_name, column_name, pii_level (direct / indirect / none), treatment (keep / mask / tokenize / drop), note | `make catalog` (`sql/data_catalog.py`): đối chiếu [data_catalog.csv](data_catalog.csv) với cột thật của mọi bảng Silver, Gold (mọi cột phải có mặt; cột drop, tokenize không được còn trong bảng) rồi nạp qua Trino bằng user engineer, thay cả bảng trong một commit |
 
 Ngoài `ops.pipeline` còn hai namespace:
 
@@ -242,7 +242,7 @@ Ngoài `ops.pipeline` còn hai namespace:
 ### Quy ước của ops.pipeline.pipeline_runs
 
 - Một dòng cho mỗi kết quả của một lần chạy DAG. `batch_id` là tháng (`2019-03`) với `dag_monthly`, khoảng tháng (`2010-01..2018-12`) với `dag_rebuild`, NULL với DAG không xử lý theo tháng; `month_count` là số tháng.
-- `status`: SUCCESS do task cuối `publish_run_report` ghi. BLOCKED khi lần chạy dừng vì chính nó ghi một rule BLOCK vào `dq_results`; `message` liệt kê rule và `details`. FAILED cho mọi lỗi khác; `message` là thông báo lỗi của task. `failed_task` là task thất bại.
+- `status`: SUCCESS do task cuối `publish_run_report` ghi. BLOCKED khi lần chạy dừng vì chính nó ghi một rule BLOCK vào `dq_results` (`message` liệt kê rule và `details`), hoặc khi job dừng vì kết quả của dữ liệu mà không tự ghi rule, VD Gold bị chặn bởi R13 của lần quét trước, dựng lại không trùng khớp (`message` là dòng `[BLOCK] …` của job). FAILED cho mọi lỗi khác; `message` là thông báo lỗi của task. `failed_task` là task thất bại.
 - Dòng SUCCESS có số dòng của các tháng ở từng tầng lúc ghi (`source_rows` lấy từ `ingestion_log`, các cột còn lại đếm trên bảng) và số rule theo kết quả mới nhất của từng (tháng, rule): `dq_pass`, `dq_warn`, `dq_block`. `dq_issues` tóm tắt các rule không PASS kèm tổng số vi phạm, VD `R07 WARN 80; R14 WARN 1`. Dòng BLOCKED, FAILED để NULL các cột này.
 - `duration_seconds` = `finished_at` − `started_at`, tính từ lúc lần chạy bắt đầu đến lúc ghi dòng.
 - Một `run_id` có thể có nhiều dòng (thất bại rồi chạy lại thành công); dòng mới nhất có hiệu lực.
@@ -259,4 +259,4 @@ Ngoài `ops.pipeline` còn hai namespace:
 | Gold | fact_transaction | `customer_key`, `card_key` → −2, `customer_age_at_txn` → NULL |
 | Gold | 6 mart | Dựng lại các tháng có giao dịch của khách, rồi R11 |
 
-Sau đó `expire_snapshots` chỉ giữ snapshot hiện tại của mọi bảng đã sửa (file dữ liệu cũ bị xóa khỏi MinIO), và `remove_orphan_files` dọn file mồ côi cũ hơn 1 ngày. Khách hàng nằm trong `ops.privacy.erasure_log` từ lúc bắt đầu xóa. Các lần trích xuất sau sẽ bỏ customers, cards của khách ngay trong câu truy vấn nguồn, và ghi giao dịch với `client_id`, `card_id` = `'-2'`.
+Bị ngắt giữa chừng thì chạy lại cùng lệnh: `erasure_log` lưu trạng thái của yêu cầu (thẻ, khóa, tháng, bảng đã sửa, snapshot trước lúc xóa, file cũ), lần chạy sau làm tiếp cho tới DONE. Sau đó `expire_snapshots` chỉ giữ snapshot hiện tại của mọi bảng đã sửa (file dữ liệu cũ bị xóa khỏi MinIO), và `remove_orphan_files` dọn file mồ côi cũ hơn 1 ngày. Khách hàng nằm trong `ops.privacy.erasure_log` từ lúc bắt đầu xóa. Các lần trích xuất sau sẽ bỏ customers, cards của khách ngay trong câu truy vấn nguồn, và ghi giao dịch với `client_id`, `card_id` = `'-2'`.

@@ -12,10 +12,9 @@ Dọn trước, quét sau: R13 quét đúng những gì còn nằm trong bucket 
 
 from datetime import datetime
 
-from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, Param
 
-from pipeline_tasks import DEFAULT_ARGS, JOB
+from pipeline_tasks import DEFAULT_ARGS, JOB, JobOperator
 
 MAINTAIN = f"{JOB}/maintenance/iceberg_maintenance.py"
 
@@ -36,25 +35,24 @@ with DAG(
     },
     tags=["maintenance"],
 ) as dag:
-    rewrite_data_files = BashOperator(
+    rewrite_data_files = JobOperator(
         task_id="rewrite_data_files", bash_command=f"{MAINTAIN} rewrite_data_files")
-    rewrite_manifests = BashOperator(
+    rewrite_manifests = JobOperator(
         task_id="rewrite_manifests", bash_command=f"{MAINTAIN} rewrite_manifests")
-    expire_snapshots = BashOperator(
+    expire_snapshots = JobOperator(
         task_id="expire_snapshots",
         bash_command=f"{MAINTAIN} expire_snapshots --retain-days {{{{ params.retain_days }}}}"
                      " --retain-last {{ params.retain_last }}",
     )
-    remove_orphan_files = BashOperator(
+    remove_orphan_files = JobOperator(
         task_id="remove_orphan_files",
         bash_command=f"{MAINTAIN} remove_orphan_files --orphan-days {{{{ params.orphan_days }}}}",
     )
-    pan_scan = BashOperator(
+    pan_scan = JobOperator(
         task_id="pan_scan",
         bash_command=f"{JOB}/quality/pan_scan.py",
-        retries=0,                       # BLOCK là kết quả, chạy lại không đổi
     )
-    table_stats = BashOperator(
+    table_stats = JobOperator(
         task_id="table_stats", bash_command=f"{JOB}/maintenance/storage_report.py --record")
 
     (rewrite_data_files >> rewrite_manifests >> expire_snapshots >> remove_orphan_files

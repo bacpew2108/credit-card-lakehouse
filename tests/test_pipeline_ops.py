@@ -167,6 +167,63 @@ def test_maintenance_calls_procedure_of_the_table_catalog():
     assert im.remove_orphan_files(FakeSpark([]), "gold.card.dim_date", args) is None    # không đổi: không in
 
 
+def test_all_tables_covers_every_namespace_and_skips_temp_views():
+    """Bảo trì, thống kê dung lượng phủ cả ops.privacy, ops.demo, không chỉ bốn namespace của pipeline."""
+    from common import lakehouse as lh
+
+    namespaces = {"bronze": ["card"], "silver": ["card"], "gold": ["card"], "ops": ["privacy", "pipeline", "demo"]}
+    tables = {"bronze.card": ["cards_raw"], "silver.card": ["cards"], "gold.card": ["dim_card"],
+              "ops.pipeline": ["dq_results"], "ops.privacy": ["erasure_log"], "ops.demo": ["mcc_codes"]}
+
+    class Fake:
+        def sql(self, query):
+            target = query.split()[-1]
+            if query.startswith("SHOW NAMESPACES"):
+                rows = [(ns,) for ns in namespaces[target]]
+            else:
+                rows = [SimpleNamespace(tableName=t, isTemporary=False) for t in tables[target]]
+                rows.append(SimpleNamespace(tableName="_changes", isTemporary=True))
+            return SimpleNamespace(collect=lambda: rows)
+
+    assert lh.all_tables(Fake()) == ["bronze.card.cards_raw", "silver.card.cards", "gold.card.dim_card",
+                                     "ops.demo.mcc_codes", "ops.pipeline.dq_results", "ops.privacy.erasure_log"]
+
+
+def test_block_exit_code_is_distinct_from_ordinary_failures(capsys):
+    """Job dừng vì rule BLOCK thoát mã riêng để Airflow không thử lại; lỗi thường vẫn là mã 1. Dòng cuối
+    luôn là một dòng [BLOCK] để JobOperator đưa vào thông báo lỗi."""
+    with pytest.raises(SystemExit) as e:
+        h.exit_block("[BLOCK] R10 lệch ở 2019-03")
+    assert e.value.code == h.BLOCK_EXIT not in (0, 1)
+    assert capsys.readouterr().err == "[BLOCK] R10 lệch ở 2019-03\n"
+    with pytest.raises(SystemExit):
+        h.exit_block("dựng lại lệch\n  2 tháng")
+    assert capsys.readouterr().err == "[BLOCK] dựng lại lệch 2 tháng\n"
+    assert issubclass(h.Blocked, RuntimeError)
+
+
+def test_failure_status_blocked_when_job_stopped_for_data():
+    assert run_report.failure_status(["2019-03 R07 BLOCK 145/118905"], "Bash command failed") == \
+        ("BLOCKED", "2019-03 R07 BLOCK 145/118905")
+    # Gold bị chặn bởi R13 của lần quét trước: lần chạy này không ghi rule nào nhưng vẫn là BLOCKED, kèm lý do
+    assert run_report.failure_status([], "[BLOCK] R13 BLOCK (scan_20261112), không dựng Gold") == \
+        ("BLOCKED", "[BLOCK] R13 BLOCK (scan_20261112), không dựng Gold")
+    assert run_report.failure_status([], "Bash command failed. … exit code 1.")[0] == "FAILED"
+
+
+def test_pan_scan_retries_unreadable_objects_but_blocks_on_findings():
+    from quality import pan_scan as ps
+
+    clean = {"objects": 3, "bytes": 1, "runs": 0, "findings": [], "unreadable": []}
+    assert ps.exit_status({"gold": clean}, "ok") == 0
+    msg = ps.exit_status({"gold": {**clean, "unreadable": [("k", "503")]}}, "1 không đọc được")
+    assert isinstance(msg, str) and "quét lại" in msg          # sys.exit(str): mã 1, Airflow thử lại
+    with pytest.raises(SystemExit) as e:
+        ps.exit_status({"gold": {**clean, "findings": [("k", ["411111…1111"], [])], "unreadable": [("x", "503")]}},
+                       "có số thẻ")
+    assert e.value.code == h.BLOCK_EXIT
+
+
 def test_maintenance_continues_after_a_failing_table(capsys):
     class Flaky(FakeSpark):
         def sql(self, query):

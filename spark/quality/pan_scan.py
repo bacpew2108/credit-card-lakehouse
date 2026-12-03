@@ -254,6 +254,18 @@ def summarize(results):
     return checked, len(found) + len(unreadable), details
 
 
+def exit_status(results, details):
+    """Mã thoát của job: tìm thấy số thẻ hoặc cột cấm là kết quả của dữ liệu → h.BLOCK_EXIT (Airflow không
+    thử lại); chỉ có object không đọc được (MinIO lỗi tạm thời…) → lỗi thường, Airflow quét lại. Trong cả
+    hai trường hợp R13 đã ghi BLOCK, nên Gold vẫn bị chặn cho tới khi một lần quét sau PASS."""
+    if any(r["findings"] for r in results.values()):
+        h.exit_block(f"[BLOCK] R13: {details}")
+    if any(r["unreadable"] for r in results.values()):
+        return f"[R13] có object không đọc được, cần quét lại: {details}"
+    return 0
+
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bucket", action="append", choices=BUCKETS,
@@ -285,8 +297,7 @@ def main():
             print(f"[R13] chưa quét đủ {len(BUCKETS)} bucket, không ghi dq_results: {details}")
     finally:
         spark.stop()
-    if failed:
-        sys.exit(f"[BLOCK] R13: {details}")
+    sys.exit(exit_status(results, details))
 
 
 if __name__ == "__main__":

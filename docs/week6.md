@@ -59,12 +59,12 @@ Tháng xử lý do tham số `month` quyết định. Ngoài `month` còn có th
 | `extract_to_bronze` | `extract_jdbc.py transactions --month M`; tháng đã SUCCESS thì bỏ qua | Lỗi trích xuất, R10 lệch khi nạp |
 | `reconcile_src_bronze` | R10.1: đếm lại nguồn và Bronze ngay lúc chạy | Lệch |
 | `silver_transform` | Cách ly R01–R03, MERGE, ghi R01–R03, R10.2, tính lại merchants và I01 | R10.2 lệch |
-| `dq_silver` | R04–R08, R14, R12; xét kết quả mới nhất của mọi rule từ nguồn đến Silver trong tháng | Có rule BLOCK (không retry) |
+| `dq_silver` | R04–R08, R14, R12; xét kết quả mới nhất của mọi rule từ nguồn đến Silver trong tháng | Có rule BLOCK (mã thoát 3, không retry) |
 
 - Tháng M lấy từ `data_interval_start`. DAG dùng `CronDataIntervalTimetable`, nên lần chạy của tháng M có khoảng dữ liệu `[đầu M, đầu M+1)`. Tham số `month` ghi đè giá trị này khi trigger thủ công.
 - `catchup=True`, `start_date` 2010-01 (tuần 8 đổi thành 2019-01, xem [week8.md](week8.md)), `end_date` 2019-10, `max_active_runs=1`. Các tháng chạy lần lượt vì merchants được tính lại trên toàn bảng và R12 cần các tháng trước.
 - Mọi task Spark dùng pool `spark` (1 slot), nên các job của `dag_monthly` và `dag_reference` không chạy chồng lên nhau trên cụm Spark. Sensor dùng `default_pool`.
-- `retries = 2` cho mọi task, trừ task DQ: BLOCK là kết quả của dữ liệu, chạy lại cũng không đổi.
+- `retries = 2` cho mọi task. Job dừng vì kết quả của dữ liệu (rule BLOCK, R10/R11 lệch, R13 tìm thấy số thẻ, dựng lại không trùng khớp) thoát với mã 3, `JobOperator` (airflow/dags/pipeline_tasks.py) cho task thất bại ngay không thử lại, vì chạy lại cũng không đổi; lỗi khác (mã 1, VD mất kết nối Spark Connect) vẫn được thử lại.
 
 **Trạng thái của rule** (chi tiết ở [data_model.md](data_model.md) mục 4):
 

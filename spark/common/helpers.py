@@ -2,10 +2,29 @@
 
 import hmac
 import re
+import sys
 from datetime import date, datetime, timezone
 from hashlib import sha256
 
 MONTH_RE = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
+
+# Mã thoát của job khi dừng vì kết quả của dữ liệu (rule BLOCK, đối soát lệch). Task Airflow nhận mã này
+# thì thất bại ngay, không thử lại (JobOperator trong airflow/dags/pipeline_tasks.py): chạy lại cũng ra
+# cùng kết quả. Mọi lỗi khác (mã 1) vẫn được thử lại.
+BLOCK_EXIT = 3
+
+
+class Blocked(RuntimeError):
+    """Job dừng vì kết quả của dữ liệu, không phải vì lỗi hạ tầng; main() bắt và gọi exit_block()."""
+
+
+def exit_block(message):
+    """In lý do (một dòng, bắt đầu bằng [BLOCK]) ra stderr rồi thoát với BLOCK_EXIT. Đây là dòng cuối
+    job in ra: JobOperator đưa nó vào thông báo lỗi của task, on_failure_callback ghi vào pipeline_runs."""
+    line = " ".join(str(message).split())
+    sys.stdout.flush()      # stdout qua pipe được đệm: xả trước, để dòng [BLOCK] thật sự là dòng cuối
+    print(line if line.startswith("[BLOCK]") else f"[BLOCK] {line}", file=sys.stderr, flush=True)
+    sys.exit(BLOCK_EXIT)
 
 # Cột nghiệp vụ của từng bảng Bronze, theo đúng thứ tự trong bảng (docs/data_model.md mục 1)
 TXN_COLS = [

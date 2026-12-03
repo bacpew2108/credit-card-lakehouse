@@ -121,7 +121,7 @@ def main():
     print(f"Đối soát {args.cmd} {len(months)} tháng ({months[0]} → {months[-1]}): "
           f"{len(bad)} tháng lệch, {time.time() - t0:.0f}s")
     if bad:
-        sys.exit(f"[BLOCK] {'R11' if args.cmd == 'silver-gold' else 'R10'} lệch ở {', '.join(bad)}")
+        h.exit_block(f"[BLOCK] {'R11' if args.cmd == 'silver-gold' else 'R10'} lệch ở {', '.join(bad)}")
 
 
 if __name__ == "__main__":
