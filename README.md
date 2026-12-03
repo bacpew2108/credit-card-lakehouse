@@ -17,7 +17,7 @@ Mỗi tầng là một catalog trong Spark và Trino (`bronze`, `silver`, `gold`
 
 Khi Spark hoặc Trino đọc một bảng: hỏi Lakekeeper đường dẫn file metadata hiện tại → đọc metadata trên MinIO để biết file Parquet nào thuộc snapshot mới nhất → đọc các file Parquet đó. Khi ghi: ghi Parquet và metadata mới lên MinIO, rồi Lakekeeper đổi con trỏ sang metadata mới trong một thao tác nguyên tử.
 
-`make storage-status` in hai con số cho từng tầng: dung lượng vật lý của bucket (`mc du`, gồm snapshot cũ, file mồ côi và metadata) và dung lượng dữ liệu đang dùng (tổng `file_size_in_bytes` của snapshot hiện tại). Phần chênh lệch là phần `expire_snapshots` và `remove_orphan_files` sẽ dọn.
+`make storage-status` in hai con số cho từng tầng: dung lượng vật lý của bucket (`mc du`, gồm snapshot cũ, file mồ côi và metadata) và dung lượng dữ liệu đang dùng (tổng `file_size_in_bytes` của file dữ liệu thuộc snapshot hiện tại, mọi bảng ở mọi namespace kể cả `ops.privacy`, `ops.demo`). Phần chênh lệch là file metadata, delete file (chỉ có ở bảng bị DELETE, UPDATE qua Trino) và phần `expire_snapshots`, `remove_orphan_files` sẽ dọn.
 
 ## Yêu cầu
 
@@ -75,6 +75,7 @@ Phân tích và dashboard, sau khi Gold có dữ liệu (xem [docs/week9.md](doc
 make queries                 # 17 truy vấn Q1–Q10 (sql/queries) trên Trino bằng vai trò analyst
 make verify-queries          # đối chiếu từng truy vấn với tính toán độc lập bằng DuckDB trên file gốc
 make roles                   # kiểm tra phân quyền 2 vai trò engineer, analyst
+make catalog                 # đối chiếu docs/data_catalog.csv với cột thật rồi nạp ops.pipeline.data_catalog
 make dashboards              # tạo/cập nhật dashboard D1–D4 trong Superset (đăng nhập admin / SUPERSET_ADMIN_PASSWORD)
 ```
 
@@ -137,14 +138,15 @@ Gõ `make help` để xem toàn bộ lệnh.
 ├── airflow/dags/         # dag_reference, dag_monthly, dag_rebuild, dag_maintenance, dag_smoke_test;
 │                         # pipeline_tasks.py (task dùng chung), alerts.py (on_failure_callback)
 ├── sql/                  # queries/ (Q1–Q10 trên Trino), independent/ (cùng câu hỏi bằng DuckDB trên file gốc),
-│                         # run_queries.py (chạy, đối chiếu, kiểm tra phân quyền), run_demo.py (8 kịch bản)
+│                         # run_queries.py (chạy, đối chiếu, kiểm tra phân quyền), run_demo.py (8 kịch bản),
+│                         # data_catalog.py (nạp danh mục dữ liệu cá nhân)
 ├── tests/                # pytest; fixtures/ dữ liệu mẫu có lỗi cố ý cho rule DQ
 └── docs/
     ├── profiling/        # báo cáo profiling tuần 1
     ├── week2.md … week10.md # tổng kết từng tuần
     ├── data_model.md     # đặc tả Bronze/Silver/Gold/ops
     ├── source_to_target_mapping.md
-    └── data_catalog.csv  # danh mục dữ liệu cá nhân (bản nháp)
+    └── data_catalog.csv  # danh mục dữ liệu cá nhân, nạp vào ops.pipeline.data_catalog (make catalog)
 ```
 
 ## Tiến độ

@@ -19,11 +19,10 @@ như dữ liệu mới về hằng tháng (mục 3.3 Design Doc). Muốn catchup
 from datetime import datetime, timedelta
 
 from airflow.providers.common.sql.sensors.sql import SqlSensor
-from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, CronDataIntervalTimetable, Param
 
-from pipeline_tasks import (DEFAULT_ARGS, JOB, MONTH_PATTERN, block_ratio_param, publish_run_report,
-                            transform_tasks)
+from pipeline_tasks import (DEFAULT_ARGS, JOB, MONTH_PATTERN, JobOperator, block_ratio_param,
+                            publish_run_report, transform_tasks)
 
 MONTH = "{{ params.month or data_interval_start.strftime('%Y-%m') }}"
 
@@ -55,12 +54,12 @@ with DAG(
         timeout=timedelta(days=1),
         pool="default_pool",
     )
-    extract_to_bronze = BashOperator(
+    extract_to_bronze = JobOperator(
         task_id="extract_to_bronze",
         bash_command=f"{JOB}/extract/extract_jdbc.py transactions --month {MONTH}"
                      " {{ '--force' if params.force else '' }}",
     )
-    reconcile_src_bronze = BashOperator(
+    reconcile_src_bronze = JobOperator(
         task_id="reconcile_src_bronze",
         bash_command=f"{JOB}/quality/reconcile.py src-bronze --month {MONTH}",
     )

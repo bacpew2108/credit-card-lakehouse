@@ -7,10 +7,9 @@ qua, trừ khi bật force. dq_reference thất bại khi có rule BLOCK, nên d
 
 from datetime import datetime
 
-from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, Param
 
-from pipeline_tasks import DEFAULT_ARGS, JOB, block_ratio_param
+from pipeline_tasks import DEFAULT_ARGS, JOB, JobOperator, block_ratio_param
 
 FORCE = "{{ '--force' if params.force else '' }}"
 
@@ -27,25 +26,24 @@ with DAG(
     },
     tags=["pipeline"],
 ) as dag:
-    bronze_customers_cards = BashOperator(
+    bronze_customers_cards = JobOperator(
         task_id="bronze_customers_cards",
         bash_command=f"{JOB}/extract/extract_jdbc.py reference {FORCE}",
     )
-    bronze_mcc_codes = BashOperator(
+    bronze_mcc_codes = JobOperator(
         task_id="bronze_mcc_codes",
         bash_command=f"{JOB}/extract/load_files.py mcc {FORCE}",
     )
-    silver_reference = BashOperator(
+    silver_reference = JobOperator(
         task_id="silver_reference",
         bash_command=f"{JOB}/transform/silver_reference.py",
     )
-    dq_reference = BashOperator(
+    dq_reference = JobOperator(
         task_id="dq_reference",
         bash_command=f"{JOB}/quality/rules.py reference --block-ratio {{{{ params.block_ratio }}}}",
-        retries=0,
     )
 
-    gold_dimensions = BashOperator(
+    gold_dimensions = JobOperator(
         task_id="gold_dimensions",
         bash_command=f"{JOB}/transform/gold_dimensions.py reference",
     )

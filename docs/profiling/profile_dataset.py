@@ -466,7 +466,7 @@ def profile(data_dir: Path) -> str:
     r.p(f"- Độ dài card_number: " + ", ".join(f"{k} chữ số: {v:,}" for k, v in sorted(lengths.items())) + ".")
     r.p(f"- Thỏa kiểm tra Luhn: **{luhn:,}/{len(pans):,}** ({luhn / len(pans):.1%}); số thẻ trùng: {dup_pan}.")
     r.p(f"  → **Phần lớn số thẻ là số giả, không thỏa Luhn.** Nếu R13 chỉ quét chuỗi 13–19 chữ số + Luhn "
-        f"thì sẽ bỏ sót {len(pans) - luhn:,} số thẻ bị lọt. R13 cần quét mọi chuỗi 15–16 chữ số "
+        f"thì sẽ bỏ sót {len(pans) - luhn:,} số thẻ bị lọt. R13 cần quét mọi chuỗi 13–19 chữ số "
         f"(bỏ điều kiện Luhn), hoặc so khớp HMAC của chuỗi tìm được với tập card_token.")
     r.p(f"- cvv: độ dài {cvv[1]}–{cvv[2]} ký tự; bị loại ngay ở bước trích xuất.")
     bins = r.one("SELECT count(DISTINCT left(card_number, 6)), count(DISTINCT right(card_number, 4)) FROM cards")

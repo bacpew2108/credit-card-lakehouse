@@ -72,7 +72,7 @@ def process_month(spark, rid, month, statuses, block_ratio):
     msg = (f"{month}: bronze {bronze_n}, silver {silver_n}, quarantine {q_n}; "
            f"thêm {counts['I']}, sửa {counts['U']}, xóa {counts['D']}; {time.time() - t0:.1f}s")
     if status["R10.2"] == "BLOCK":
-        raise RuntimeError(f"R10 lệch – {msg}")
+        raise h.Blocked(f"[BLOCK] R10 lệch – {msg}")
     print(f"[silver] {msg}")
     return q_n
 
@@ -98,8 +98,14 @@ def main():
               f"cách ly {quarantined} dòng, {time.time() - t0:.0f}s")
         if not args.skip_merchants:
             silver_merchants.run(spark, rid, months[-1])
+    except h.Blocked as e:
+        blocked = str(e)
+    else:
+        blocked = None
     finally:
         spark.stop()
+    if blocked:
+        h.exit_block(blocked)
 
 
 if __name__ == "__main__":

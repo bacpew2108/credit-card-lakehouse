@@ -105,13 +105,18 @@ def main():
 
     spark = lh.get_spark(f"extract_jdbc_{args.cmd}")
     rid = lh.run_id()
+    blocked = None
     try:
         if args.cmd == "transactions":
             run_transactions(spark, rid, months, args.force)
         else:
             run_reference(spark, rid, args.batch_id, args.force)
+    except h.Blocked as e:              # R10 lệch: kết quả của dữ liệu, Airflow không thử lại
+        blocked = str(e)
     finally:
         spark.stop()
+    if blocked:
+        h.exit_block(blocked)
 
 
 if __name__ == "__main__":

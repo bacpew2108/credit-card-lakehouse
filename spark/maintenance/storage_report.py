@@ -2,9 +2,12 @@
 
     python storage_report.py [--record]
 
-Cộng file_size_in_bytes của các file dữ liệu thuộc snapshot hiện tại (bảng metadata .files),
-nên không tính snapshot cũ, file mồ côi hay metadata. Dung lượng vật lý của bucket (mc du trong
-make storage-status) lớn hơn số này đúng bằng phần chờ expire_snapshots / remove_orphan_files dọn.
+Cộng record_count, file_size_in_bytes của các file dữ liệu thuộc snapshot hiện tại (bảng metadata
+.data_files) của mọi bảng ở mọi namespace, nên không tính snapshot cũ, file mồ côi hay metadata. Các bảng
+ghi bằng copy-on-write (mặc định của Spark) nên không có delete file: record_count là số dòng thật. Bảng
+có delete file (DELETE, UPDATE qua Trino, hoặc merge-on-read) thì record_count còn gồm dòng đã bị xóa
+và dung lượng không gồm delete file. Dung lượng vật lý của bucket (mc du trong make storage-status) lớn
+hơn số này ở file metadata, delete file và phần chờ expire_snapshots / remove_orphan_files dọn.
 
 --record ghi thêm mỗi bảng một dòng vào ops.pipeline.table_stats (task table_stats của
 dag_maintenance), để theo dõi số file, số snapshot và dung lượng qua các lần bảo trì.
@@ -22,7 +25,7 @@ def measure(spark):
     """[(bảng, số dòng, byte dữ liệu, số file, số snapshot)] của mọi bảng, theo thứ tự tầng."""
     out = []
     for name in lh.all_tables(spark):
-        rows, size, files = spark.table(f"{name}.files").agg(
+        rows, size, files = spark.table(f"{name}.data_files").agg(
             F.coalesce(F.sum("record_count"), F.lit(0)), F.coalesce(F.sum("file_size_in_bytes"), F.lit(0)),
             F.count(F.lit(1))).first()
         out.append((name, rows, size, files, spark.table(f"{name}.snapshots").count()))

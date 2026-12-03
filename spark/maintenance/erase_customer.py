@@ -26,6 +26,10 @@ Minh họa kỹ thuật cho quyền xóa dữ liệu (Luật Bảo vệ dữ li�
    MinIO (đọc bằng tài khoản chỉ đọc pan-scanner, không qua catalog). Đạt thì ghi DONE, không thì
    FAILED và thoát mã lỗi.
 
+Bị ngắt giữa chừng hoặc FAILED thì chạy lại cùng lệnh: dòng STARTED, FAILED trong erasure_log lưu trạng
+thái (thẻ, khóa, tháng có giao dịch, bảng đã sửa, snapshot trước lúc xóa, file cũ), lần chạy sau gộp với
+những gì còn tìm thấy rồi làm tiếp từ bước 2, kể cả khi dữ liệu đã được ẩn danh hết.
+
 Không chạy cùng lúc với job khác ghi vào các bảng này: Iceberg chỉ cho một commit thắng, job còn lại
 lỗi. Dòng cuối stdout là JSON (snapshot cũ, số file cũ) cho make demo.
 """
@@ -92,6 +96,14 @@ def find(spark, cid):
     return card_ids, customer_keys, card_keys
 
 
+def touched_tables(steps, counts, months):
+    """Các bảng sẽ có snapshot mới, cần expire và kiểm tra time travel: bảng có dòng bị sửa, cộng 6 mart
+    khi khách hàng có giao dịch (mart chỉ được dựng lại khi đó). Khách hàng không có giao dịch thì mart
+    không đổi: expire mart vừa mất lịch sử vô ích, vừa làm bước kiểm tra báo sai (snapshot "trước lúc
+    xóa" của mart chính là snapshot hiện tại, vẫn đọc được)."""
+    return [t for t, *_ in steps if counts[t]] + (list(h.MARTS.values()) if months else [])
+
+
 def affected_months(spark, hit):
     """Các tháng có giao dịch của khách hàng trong Silver (trước khi ẩn danh)."""
     row = (spark.table(h.SILVER_TXN).where(hit)
@@ -110,6 +122,39 @@ def log(spark, rid, cid, card_ids, status, details, started):
     row = (rid, int(cid), sorted(int(c) for c in card_ids), status, json.dumps(details, ensure_ascii=False),
            started, datetime.now(timezone.utc))
     spark.createDataFrame([row], lh.ERASURE_COLS).writeTo(lh.ERASURE_TABLE).append()
+
+
+def last_request(spark, cid):
+    """(status, state) của dòng erasure_log gần nhất của khách hàng; (None, {}) nếu chưa có yêu cầu nào.
+    state là trạng thái mà lần chạy đó lưu (thẻ, khóa, tháng, bảng, snapshot, file cũ), xem merge_state."""
+    if not spark.catalog.tableExists(lh.ERASURE_TABLE):
+        return None, {}
+    row = (spark.table(lh.ERASURE_TABLE).where(F.col("customer_id") == cid)
+           .orderBy(F.desc("finished_at")).select("status", "details").first())
+    if row is None:
+        return None, {}
+    return row.status, json.loads(row.details or "{}").get("state", {})
+
+
+def merge_state(found, saved):
+    """Gộp trạng thái tìm thấy lúc này với trạng thái lần chạy dở trước lưu lại (saved, {} nếu không có).
+
+    Lần chạy trước có thể đã sửa một phần dữ liệu (VD đã ẩn danh Silver, fact, xóa dim_card) rồi bị ngắt:
+    khi đó không còn tìm lại được tháng có giao dịch, khóa thẻ, file cũ từ dữ liệu. Thẻ, khóa, file cũ, bảng
+    lấy hợp của hai bên; tháng là khoảng liền từ tháng nhỏ nhất đến lớn nhất; snapshot "trước lúc xóa" ưu
+    tiên giá trị đã lưu (sớm hơn, trước mọi thay đổi)."""
+    months = sorted(set(found["months"]) | set(saved.get("months", [])))
+    touched = list(saved.get("touched", []))
+    touched += [t for t in found["touched"] if t not in touched]
+    snapshots = {t: s for t, s in found["snapshots"].items() if t in touched}
+    snapshots.update({t: s for t, s in saved.get("snapshots", {}).items() if t in touched})
+    return {
+        **{k: sorted(set(found[k]) | set(saved.get(k, []))) for k in ("card_ids", "customer_keys", "card_keys",
+                                                                     "old_files")},
+        "months": h.iter_months(months[0], months[-1]) if months else [],
+        "touched": touched,
+        "snapshots": snapshots,
+    }
 
 
 def expire(spark, table):
@@ -146,27 +191,42 @@ def missing_on_minio(paths):
 def erase(spark, cid, dry_run=False):
     started, t0 = datetime.now(timezone.utc), time.time()
     rid = f"erase_{int(cid)}_{started:%Y%m%dT%H%M%S}_{uuid.uuid4().hex[:6]}"
+    last_status, saved = last_request(spark, cid)
+    # Yêu cầu trước chưa DONE (bị ngắt: STARTED; kiểm tra không đạt: FAILED) thì làm tiếp từ trạng thái đã lưu
+    resume = saved if last_status in ("STARTED", "FAILED") else {}
     card_ids, customer_keys, card_keys = find(spark, cid)
+    card_ids |= set(resume.get("card_ids", []))
+    customer_keys |= set(resume.get("customer_keys", []))
+    card_keys |= set(resume.get("card_keys", []))
     steps = plan(cid, card_ids, customer_keys, card_keys)
     counts = {t: spark.table(t).where(cond).count() for t, _, cond, _ in steps}
-    months = affected_months(spark, steps[6][2])
+    months = sorted(set(affected_months(spark, steps[6][2])) | set(resume.get("months", [])))
+    months = h.iter_months(months[0], months[-1]) if months else []
     print(f"[erase] khách hàng {cid}: {len(card_ids)} thẻ {sorted(card_ids)}, giao dịch trong "
           f"{len(months)} tháng ({h.batch_label(months) or 'không có'})")
+    if resume:
+        print(f"[erase] yêu cầu trước đó dừng ở {last_status}: làm tiếp (dựng lại mart, expire, kiểm tra)")
     for t, op, _, _ in steps:
         print(f"[erase]   {op:6} {t}: {counts[t]} dòng")
-    if not any(counts.values()):
-        done = cid in lh.erased_customers(spark)[0]
+    if not any(counts.values()) and not resume:
+        done = last_status == "DONE"
         print(f"[erase] không còn dữ liệu của khách hàng {cid}" + (" (đã xóa trước đó)" if done else ""))
         return 0 if done else 1
     if dry_run:
         return 0
 
-    touched = [t for t, *_ in steps if counts[t]] + list(h.MARTS.values())
-    before = {t: rebuild.current_snapshot(spark, t) for t in touched}
+    touched = touched_tables(steps, counts, months)
     files = {t: old_files(spark, t, cond) for t, _, cond, _ in steps if counts[t]}
-    files[h.MARTS["card_monthly"]] = old_files(spark, h.MARTS["card_monthly"],
-                                               f"card_key IN ({ids_sql(card_keys)})")
-    log(spark, rid, cid, card_ids, "STARTED", {"rows": counts}, started)
+    if months:
+        files[h.MARTS["card_monthly"]] = old_files(spark, h.MARTS["card_monthly"],
+                                                   f"card_key IN ({ids_sql(card_keys)})")
+    state = merge_state({"card_ids": card_ids, "customer_keys": customer_keys, "card_keys": card_keys,
+                         "months": months, "touched": touched,
+                         "snapshots": {t: rebuild.current_snapshot(spark, t) for t in touched},
+                         "old_files": [p for ps in files.values() for p in ps]}, resume)
+    touched, before, all_files = state["touched"], state["snapshots"], state["old_files"]
+    # Lưu trạng thái trước khi sửa: bị ngắt ở bất kỳ bước nào thì lần chạy sau vẫn làm tiếp được
+    log(spark, rid, cid, card_ids, "STARTED", {"rows": counts, "state": state}, started)
 
     for t, op, cond, set_ in steps:
         if counts[t]:
@@ -181,23 +241,20 @@ def erase(spark, cid, dry_run=False):
               + (f"BLOCK {blocked}, R11 lệch {bad}" if blocked or bad else "không có BLOCK"))
     dq.run_reference(spark, rid, None)
 
-    expired = {}
     for t in touched:
-        expired[t] = expire(spark, t)
+        b, a, n = expire(spark, t)
         im.call(spark, t, "remove_orphan_files", older_than=im.cutoff(1), prefix_listing="true")
-        b, a, n = expired[t]
         print(f"[erase] expire {t}: {b} → {a} snapshot, xóa {n} file dữ liệu")
 
     remaining = {t: spark.table(t).where(cond).count() for t, _, cond, _ in steps}
     remaining[h.MARTS["card_monthly"]] = spark.table(h.MARTS["card_monthly"]).where(
         F.col("card_key").isin(list(card_keys))).count()
     travel = {t: time_travel_fails(spark, t, s) for t, s in before.items() if s}
-    all_files = [p for ps in files.values() for p in ps]
     gone = missing_on_minio(all_files)
     ok = not any(remaining.values()) and all(travel.values()) and gone == len(all_files)
     details = {"rows": counts, "months": h.batch_label(months), "remaining": sum(remaining.values()),
                "old_snapshots_unreadable": f"{sum(travel.values())}/{len(travel)}",
-               "old_files_gone": f"{gone}/{len(all_files)}"}
+               "old_files_gone": f"{gone}/{len(all_files)}", "state": state}
     log(spark, rid, cid, card_ids, "DONE" if ok else "FAILED", details, started)
     print(f"[erase] còn {sum(remaining.values())} dòng của khách hàng; snapshot cũ không đọc được "
           f"{sum(travel.values())}/{len(travel)} bảng; file cũ đã xóa khỏi MinIO {gone}/{len(all_files)}")
@@ -206,7 +263,6 @@ def erase(spark, cid, dry_run=False):
                       "old_snapshots": {t: s for t, s in before.items() if s},
                       "old_files": len(all_files), "old_files_gone": gone}))
     return 0 if ok else 1
-
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

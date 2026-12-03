@@ -19,11 +19,10 @@ nhanh hơn nhiều so với chạy dag_monthly từng tháng. Ba cách dùng:
 
 from datetime import datetime
 
-from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, Param
 
-from pipeline_tasks import (DEFAULT_ARGS, JOB, MONTH_PATTERN, block_ratio_param, publish_run_report,
-                            transform_tasks)
+from pipeline_tasks import (DEFAULT_ARGS, JOB, MONTH_PATTERN, JobOperator, block_ratio_param,
+                            publish_run_report, transform_tasks)
 
 RANGE = "--from {{ params.start_month }} --to {{ params.end_month }}"
 
@@ -52,30 +51,29 @@ with DAG(
     tags=["pipeline"],
 ) as dag:
     skip_extract = "extract = false: dựng lại từ Bronze đang có, không đọc nguồn"
-    extract_to_bronze = BashOperator(
+    extract_to_bronze = JobOperator(
         task_id="extract_to_bronze",
         bash_command=when("extract", f"{JOB}/extract/extract_jdbc.py transactions {RANGE}", skip_extract),
     )
-    reconcile_src_bronze = BashOperator(
+    reconcile_src_bronze = JobOperator(
         task_id="reconcile_src_bronze",
         bash_command=when("extract", f"{JOB}/quality/reconcile.py src-bronze {RANGE}", skip_extract),
     )
-    # Dòng cuối của stdout là JSON {bảng: id snapshot}, BashOperator đẩy vào XCom cho verify_rebuild
-    snapshot_before = BashOperator(
+    # Dòng cuối của stdout là JSON {bảng: id snapshot}, JobOperator (BashOperator) đẩy vào XCom cho verify_rebuild
+    snapshot_before = JobOperator(
         task_id="snapshot_before",
         bash_command=f"{JOB}/maintenance/rebuild.py snapshot",
     )
-    clean_range = BashOperator(
+    clean_range = JobOperator(
         task_id="clean_range",
         bash_command=when("clean", f"{JOB}/maintenance/rebuild.py clean {RANGE}",
                           "clean = false: giữ dữ liệu hiện có, chỉ ghi phần khác biệt"),
     )
     transform = transform_tasks(RANGE)
-    verify_rebuild = BashOperator(
+    verify_rebuild = JobOperator(
         task_id="verify_rebuild",
         bash_command=f"{JOB}/maintenance/rebuild.py verify {RANGE}"
                      " --before '{{ ti.xcom_pull(task_ids=\"snapshot_before\") }}'",
-        retries=0,                       # lệch là kết quả, chạy lại không đổi
     )
 
     extract_to_bronze >> reconcile_src_bronze >> snapshot_before >> clean_range >> transform[0]

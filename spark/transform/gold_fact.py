@@ -42,11 +42,12 @@ def ensure_fact(spark):
 def check_ready(spark, months):
     blocked = dq.blocked_batches(spark, months, dq.SILVER_RULES)
     if blocked:
-        raise RuntimeError("rule BLOCK, không dựng Gold: "
-                           + "; ".join(f"{m}: {', '.join(r)}" for m, r in blocked.items()))
+        raise h.Blocked("[BLOCK] rule BLOCK, không dựng Gold: "
+                        + "; ".join(f"{m}: {', '.join(r)}" for m, r in blocked.items()))
     r13 = dq.latest_result(spark, "R13")
     if r13 is not None and r13.status == "BLOCK":
-        raise RuntimeError(f"R13 BLOCK ({r13.batch_id}), không dựng Gold cho tới khi quét lại PASS: {r13.details}")
+        raise h.Blocked(f"[BLOCK] R13 BLOCK ({r13.batch_id}), không dựng Gold cho tới khi quét lại PASS: "
+                        f"{r13.details}")
     for name in gold_dimensions.REFERENCE_DIMS:
         key = gold_dimensions.DIMS[name][0]
         if not spark.catalog.tableExists(h.GOLD_DIMS[name]) or \
@@ -89,8 +90,14 @@ def main():
             d.unpersist()
         print(f"Đã dựng fact {len(months)} tháng ({months[0]} → {months[-1]}), {n} dòng, "
               f"{time.time() - t0:.0f}s")
+    except h.Blocked as e:
+        blocked = str(e)
+    else:
+        blocked = None
     finally:
         spark.stop()
+    if blocked:
+        h.exit_block(blocked)
 
 
 if __name__ == "__main__":

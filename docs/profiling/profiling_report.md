@@ -262,7 +262,7 @@ Các cột tiền (định dạng `$1234`):
 
 - Độ dài card_number: 15 chữ số: 402, 16 chữ số: 5,744.
 - Thỏa kiểm tra Luhn: **599/6,146** (9.7%); số thẻ trùng: 0.
-  → **Phần lớn số thẻ là số giả, không thỏa Luhn.** Nếu R13 chỉ quét chuỗi 13–19 chữ số + Luhn thì sẽ bỏ sót 5,547 số thẻ bị lọt. R13 cần quét mọi chuỗi 15–16 chữ số (bỏ điều kiện Luhn), hoặc so khớp HMAC của chuỗi tìm được với tập card_token.
+  → **Phần lớn số thẻ là số giả, không thỏa Luhn.** Nếu R13 chỉ quét chuỗi 13–19 chữ số + Luhn thì sẽ bỏ sót 5,547 số thẻ bị lọt. R13 cần quét mọi chuỗi 13–19 chữ số (bỏ điều kiện Luhn), hoặc so khớp HMAC của chuỗi tìm được với tập card_token.
 - cvv: độ dài 1–3 ký tự; bị loại ngay ở bước trích xuất.
 - BIN (6 số đầu) khác nhau: 6,074; last4 khác nhau: 4,577.
 

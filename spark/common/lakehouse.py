@@ -10,6 +10,8 @@ from operator import and_
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
+from common import helpers as h
+
 # Mỗi tầng là một catalog (warehouse Lakekeeper và bucket MinIO riêng), bên trong là namespace
 NAMESPACES = ("bronze.card", "silver.card", "gold.card", "ops.pipeline")
 LOG_TABLE = "ops.pipeline.ingestion_log"
@@ -92,9 +94,19 @@ def not_in_sql(col, ids):
     return f"{col} NOT IN ({', '.join(str(int(i)) for i in sorted(ids))})" if ids else ""
 
 
+CATALOGS = ("bronze", "silver", "gold", "ops")
+
+
 def all_tables(spark):
-    """Tên đầy đủ của mọi bảng Iceberg trong bốn tầng, theo thứ tự tầng."""
-    return [f"{ns}.{r.tableName}" for ns in NAMESPACES for r in spark.sql(f"SHOW TABLES IN {ns}").collect()]
+    """Tên đầy đủ của mọi bảng Iceberg trong bốn tầng, theo thứ tự tầng, ở mọi namespace đang có (gồm cả
+    ops.privacy, ops.demo, không chỉ NAMESPACES): bảo trì và thống kê dung lượng phải phủ mọi bảng có
+    file trong bucket. Bỏ view tạm của session (SHOW TABLES liệt kê cả chúng)."""
+    out = []
+    for catalog in CATALOGS:
+        for ns in sorted(r[0] for r in spark.sql(f"SHOW NAMESPACES IN {catalog}").collect()):
+            out += [f"{catalog}.{ns}.{r.tableName}"
+                    for r in spark.sql(f"SHOW TABLES IN {catalog}.{ns}").collect() if not r.isTemporary]
+    return out
 
 
 def ensure_bronze_table(spark, table, cols, partition=None, extra_ddl=None):
@@ -265,10 +277,12 @@ def run_batch(spark, rid, source, batch_id, load, done=frozenset(), force=False)
     started, t0 = datetime.now(timezone.utc), time.time()
     src_n = row_n = None
     cks = None
+    # Giá trị khi bị ngắt giữa chừng (Ctrl+C: KeyboardInterrupt không phải Exception), để finally vẫn ghi log
+    status, msg = "FAILED", "bị ngắt trước khi nạp xong"
     try:
         src_n, row_n, cks = load()
         if src_n != row_n:
-            raise RuntimeError(f"R10: nguồn {src_n} dòng, Bronze {row_n} dòng")
+            raise h.Blocked(f"[BLOCK] R10 {source} {batch_id}: nguồn {src_n} dòng, Bronze {row_n} dòng")
         status, msg = "SUCCESS", None
     except Exception as e:
         status, msg = "FAILED", "".join(traceback.format_exception_only(e)).strip()[:1000]
