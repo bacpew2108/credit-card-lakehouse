@@ -28,7 +28,9 @@ Minh họa kỹ thuật cho quyền xóa dữ liệu (Luật Bảo vệ dữ li�
 
 Bị ngắt giữa chừng hoặc FAILED thì chạy lại cùng lệnh: dòng STARTED, FAILED trong erasure_log lưu trạng
 thái (thẻ, khóa, tháng có giao dịch, bảng đã sửa, snapshot trước lúc xóa, file cũ), lần chạy sau gộp với
-những gì còn tìm thấy rồi làm tiếp từ bước 2, kể cả khi dữ liệu đã được ẩn danh hết.
+những gì còn tìm thấy rồi làm tiếp từ bước 2, kể cả khi dữ liệu đã được ẩn danh hết. Dòng STARTED,
+FAILED ghi trước khi có trạng thái (bản cũ của job): lần chạy sau expire mọi bảng rồi kiểm tra không còn
+dòng nào, để yêu cầu vẫn kết thúc DONE được.
 
 Không chạy cùng lúc với job khác ghi vào các bảng này: Iceberg chỉ cho một commit thắng, job còn lại
 lỗi. Dòng cuối stdout là JSON (snapshot cũ, số file cũ) cho make demo.
@@ -124,16 +126,34 @@ def log(spark, rid, cid, card_ids, status, details, started):
     spark.createDataFrame([row], lh.ERASURE_COLS).writeTo(lh.ERASURE_TABLE).append()
 
 
+def all_tables(steps):
+    """Mọi bảng mà một yêu cầu xóa có thể đã sửa: các bảng trong plan và 6 mart."""
+    return [t for t, *_ in steps] + list(h.MARTS.values())
+
+
 def last_request(spark, cid):
-    """(status, state) của dòng erasure_log gần nhất của khách hàng; (None, {}) nếu chưa có yêu cầu nào.
-    state là trạng thái mà lần chạy đó lưu (thẻ, khóa, tháng, bảng, snapshot, file cũ), xem merge_state."""
+    """(status, details) của dòng erasure_log gần nhất của khách hàng; (None, {}) nếu chưa có yêu cầu nào."""
     if not spark.catalog.tableExists(lh.ERASURE_TABLE):
         return None, {}
     row = (spark.table(lh.ERASURE_TABLE).where(F.col("customer_id") == cid)
            .orderBy(F.desc("finished_at")).select("status", "details").first())
     if row is None:
         return None, {}
-    return row.status, json.loads(row.details or "{}").get("state", {})
+    return row.status, json.loads(row.details or "{}")
+
+
+def resume_state(last_status, details):
+    """(resume, legacy) từ dòng erasure_log gần nhất.
+
+    resume: trạng thái đã lưu (thẻ, khóa, tháng, bảng, snapshot, file cũ, xem merge_state) khi yêu cầu trước
+    chưa DONE (bị ngắt: STARTED; kiểm tra không đạt: FAILED), để làm tiếp; ngược lại {}.
+    legacy: yêu cầu trước chưa DONE nhưng dòng không có trạng thái (ghi trước khi erasure_log lưu trạng
+    thái). Không biết lần đó đã sửa tới đâu, nên lần này expire mọi bảng (all_tables) thay vì kết luận
+    "không còn dữ liệu" mà không bao giờ ghi được DONE."""
+    if last_status not in ("STARTED", "FAILED"):
+        return {}, False
+    state = details.get("state")
+    return (state, False) if state else ({}, True)
 
 
 def merge_state(found, saved):
@@ -191,9 +211,8 @@ def missing_on_minio(paths):
 def erase(spark, cid, dry_run=False):
     started, t0 = datetime.now(timezone.utc), time.time()
     rid = f"erase_{int(cid)}_{started:%Y%m%dT%H%M%S}_{uuid.uuid4().hex[:6]}"
-    last_status, saved = last_request(spark, cid)
-    # Yêu cầu trước chưa DONE (bị ngắt: STARTED; kiểm tra không đạt: FAILED) thì làm tiếp từ trạng thái đã lưu
-    resume = saved if last_status in ("STARTED", "FAILED") else {}
+    last_status, last_details = last_request(spark, cid)
+    resume, legacy = resume_state(last_status, last_details)
     card_ids, customer_keys, card_keys = find(spark, cid)
     card_ids |= set(resume.get("card_ids", []))
     customer_keys |= set(resume.get("customer_keys", []))
@@ -206,9 +225,15 @@ def erase(spark, cid, dry_run=False):
           f"{len(months)} tháng ({h.batch_label(months) or 'không có'})")
     if resume:
         print(f"[erase] yêu cầu trước đó dừng ở {last_status}: làm tiếp (dựng lại mart, expire, kiểm tra)")
+    if legacy:
+        print(f"[erase] yêu cầu trước đó dừng ở {last_status} và không lưu trạng thái: expire mọi bảng, "
+              "không kiểm tra time travel và file cũ (không biết snapshot, file trước lúc xóa)")
+        if last_status == "STARTED":
+            print("[erase] không biết tháng nào chưa được dựng lại mart: nếu khách có giao dịch, chạy "
+                  "dag_rebuild cho các tháng đó")
     for t, op, _, _ in steps:
         print(f"[erase]   {op:6} {t}: {counts[t]} dòng")
-    if not any(counts.values()) and not resume:
+    if not any(counts.values()) and not resume and not legacy:
         done = last_status == "DONE"
         print(f"[erase] không còn dữ liệu của khách hàng {cid}" + (" (đã xóa trước đó)" if done else ""))
         return 0 if done else 1
@@ -216,13 +241,16 @@ def erase(spark, cid, dry_run=False):
         return 0
 
     touched = touched_tables(steps, counts, months)
+    snapshots = {t: rebuild.current_snapshot(spark, t) for t in touched}
+    # Bảng thêm vào vì legacy không có snapshot "trước lúc xóa": snapshot hiện tại vẫn đọc được sau expire,
+    # kiểm tra time travel trên nó sẽ báo sai
+    touched += [t for t in all_tables(steps) if legacy and t not in touched]
     files = {t: old_files(spark, t, cond) for t, _, cond, _ in steps if counts[t]}
     if months:
         files[h.MARTS["card_monthly"]] = old_files(spark, h.MARTS["card_monthly"],
                                                    f"card_key IN ({ids_sql(card_keys)})")
     state = merge_state({"card_ids": card_ids, "customer_keys": customer_keys, "card_keys": card_keys,
-                         "months": months, "touched": touched,
-                         "snapshots": {t: rebuild.current_snapshot(spark, t) for t in touched},
+                         "months": months, "touched": touched, "snapshots": snapshots,
                          "old_files": [p for ps in files.values() for p in ps]}, resume)
     touched, before, all_files = state["touched"], state["snapshots"], state["old_files"]
     # Lưu trạng thái trước khi sửa: bị ngắt ở bất kỳ bước nào thì lần chạy sau vẫn làm tiếp được

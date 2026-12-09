@@ -261,7 +261,7 @@ services:
       - lakehouse
 
   # ---------------------------------------------------------------- Spark
-  # spark-connect là driver thường trực nhận job qua Spark Connect, executor chạy trên spark-worker.
+  # spark-connect là driver thường trực nhận job qua Spark Connect, executor chạy trên spark-worker-1, spark-worker-2.
   spark-master:
     <<: *spark-common
     build:
@@ -281,16 +281,20 @@ services:
       start_period: 10s
     mem_limit: 512m
 
-  spark-worker:
+  # Hai worker giống nhau, mỗi worker 2 nhân và chứa vừa một executor (spark.executor.cores 2,
+  # spark.executor.memory 1g trong spark-defaults.conf). Một job được cấp tối đa 2 executor, master
+  # rải chúng lên hai worker; một worker dừng thì job vẫn chạy tiếp trên worker còn lại. Hai service
+  # riêng thay vì replicas vì mỗi worker cần SPARK_LOCAL_HOSTNAME và cổng UI riêng.
+  spark-worker-1: &spark-worker
     <<: *spark-common
-    container_name: spark-worker
+    container_name: spark-worker-1
     command: ["spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
-    environment:
+    environment: &spark-worker-env
       SPARK_DAEMON_MEMORY: 256m
-      SPARK_WORKER_CORES: 4
-      SPARK_WORKER_MEMORY: 2g
+      SPARK_WORKER_CORES: 2
+      SPARK_WORKER_MEMORY: 1g
       # Tên mà master và driver dùng để gọi tới worker/executor trong mạng lakehouse
-      SPARK_LOCAL_HOSTNAME: spark-worker
+      SPARK_LOCAL_HOSTNAME: spark-worker-1
       # UDF Python trên executor import module trong spark/common
       PYTHONPATH: /opt/spark-apps
     volumes:
@@ -307,8 +311,17 @@ services:
     # Worker tự đăng ký lại khi master lên sau
     depends_on:
       - spark-master
-    # Worker 2g cho executor + overhead + tiến trình Python của UDF
-    mem_limit: 3g
+    # Executor 1g + overhead 384m + daemon worker 256m + tiến trình Python của UDF
+    mem_limit: 2g
+
+  spark-worker-2:
+    <<: *spark-worker
+    container_name: spark-worker-2
+    environment:
+      <<: *spark-worker-env
+      SPARK_LOCAL_HOSTNAME: spark-worker-2
+    ports:
+      - "8092:8081"
 
   spark-connect:
     <<: *spark-common
@@ -385,7 +398,7 @@ services:
         condition: service_healthy
       spark-connect:
         condition: service_started
-    # LocalExecutor chạy task ngay trong container này; Spark chạy ở spark-connect/spark-worker
+    # LocalExecutor chạy task ngay trong container này; Spark chạy ở spark-connect và hai worker
     mem_limit: 2g
     restart: unless-stopped
 
