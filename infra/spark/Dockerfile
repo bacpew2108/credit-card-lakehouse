@@ -1,4 +1,4 @@
-# Image chung cho spark-master, spark-worker và spark-connect (driver), mục 8.
+# Image chung cho spark-master, spark-worker-1, spark-worker-2 và spark-connect (driver), mục 8.
 # PYTHON_VERSION, PYSPARK_VERSION lấy từ x-spark-build-args trong docker-compose.yml (dùng chung với
 # image Airflow): UDF Python được pickle ở client rồi chạy trên executor nên hai bên phải khớp.
 # Ghim digest (bản đa kiến trúc): Docker Hub phát hành lại tag python:3.13-slim-bookworm nhiều lần mỗi
