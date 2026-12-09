@@ -75,6 +75,19 @@ def test_lam_tiep_yeu_cau_bi_ngat_tu_trang_thai_da_luu():
     assert ec.merge_state(found, {})["months"] == [] and ec.merge_state(found, {})["card_keys"] == []
 
 
+def test_lam_tiep_theo_dong_erasure_log_gan_nhat():
+    state = {"card_ids": [11], "months": ["2012-01"]}
+    assert ec.resume_state(None, {}) == ({}, False)                            # chưa có yêu cầu
+    assert ec.resume_state("DONE", {"state": state}) == ({}, False)            # đã xong: không làm tiếp
+    assert ec.resume_state("FAILED", {"rows": {}, "state": state}) == (state, False)
+    assert ec.resume_state("STARTED", {"rows": {}, "state": state}) == (state, False)
+    # dòng của bản cũ, không có state: không bị kẹt ở "không còn dữ liệu" mãi mãi, mà expire mọi bảng
+    assert ec.resume_state("FAILED", {"rows": {}, "remaining": 0}) == ({}, True)
+    assert ec.resume_state("STARTED", {}) == ({}, True)
+    steps = ec.plan(9, {11}, {5}, {6})
+    assert len(ec.all_tables(steps)) == len(steps) + 6
+
+
 def test_anonymize_giu_so_dong_va_doi_id_thanh_tru_2(spark):
     df = spark.createDataFrame([("1", "1510", "1257"), ("2", "7", "1257"), ("3", "7", "9")],
                                "id string, client_id string, card_id string")

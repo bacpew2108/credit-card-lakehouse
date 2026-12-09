@@ -211,17 +211,17 @@ def test_failure_status_blocked_when_job_stopped_for_data():
     assert run_report.failure_status([], "Bash command failed. … exit code 1.")[0] == "FAILED"
 
 
-def test_pan_scan_retries_unreadable_objects_but_blocks_on_findings():
+def test_pan_scan_blocks_on_findings_and_unparseable_objects():
+    """Số thẻ và object không phân tích được đều là kết quả của dữ liệu: mã BLOCK, Airflow không quét lại."""
     from quality import pan_scan as ps
 
     clean = {"objects": 3, "bytes": 1, "runs": 0, "findings": [], "unreadable": []}
     assert ps.exit_status({"gold": clean}, "ok") == 0
-    msg = ps.exit_status({"gold": {**clean, "unreadable": [("k", "503")]}}, "1 không đọc được")
-    assert isinstance(msg, str) and "quét lại" in msg          # sys.exit(str): mã 1, Airflow thử lại
-    with pytest.raises(SystemExit) as e:
-        ps.exit_status({"gold": {**clean, "findings": [("k", ["411111…1111"], [])], "unreadable": [("x", "503")]}},
-                       "có số thẻ")
-    assert e.value.code == h.BLOCK_EXIT
+    for dirty in ({"unreadable": [("k", "ArrowInvalid: Parquet magic bytes not found")]},
+                  {"findings": [("k", ["411111…1111"], [])], "unreadable": [("x", "ValueError")]}):
+        with pytest.raises(SystemExit) as e:
+            ps.exit_status({"gold": clean, "ops": {**clean, **dirty}}, "R13")
+        assert e.value.code == h.BLOCK_EXIT
 
 
 def test_maintenance_continues_after_a_failing_table(capsys):
