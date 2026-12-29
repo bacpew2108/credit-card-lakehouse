@@ -24,10 +24,10 @@ Thời gian Trino (ms), trung vị 5 lần sau 1 lần làm nóng. `–`: cấu 
 |---|---:|---:|---:|---:|---:|---:|
 | B1. Lọc 1 tháng (Q1) | 203 | 1088 | 179 | 276 | 126 | 63 |
 | B2. Tổng hợp 1 năm (Q1, Q2) | 965 | 2200 | 717 | 1081 | 615 | 107 |
-| B3. Star join 4 dimension (Q4, Q7, Q8) | 2342 | 3941 | 1628 | 2673 | 1894 | – |
+| B3. Star join 4 dimension (Q4, Q7, Q8) | 2342 | 3941 | 1628 | 2673 | 1894 | 487 |
 | B4. Top-N theo MCC (Q4) | 5821 | 4267 | 5284 | 5046 | 5572 | 171 |
 | B5. Phân khúc khách hàng (Q7) | 12124 | 7194 | 3931 | 6087 | 8296 | 178 |
-| B6. Quét toàn bảng (Q3) | 42138 | 5214 | 4528 | 4032 | 5306 | – |
+| B6. Quét toàn bảng (Q3) | 42138 | 5214 | 4528 | 4032 | 5306 | 623 |
 
 Số file dữ liệu đã quét / số byte đã đọc (gồm cả dimension):
 
@@ -35,10 +35,10 @@ Số file dữ liệu đã quét / số byte đã đọc (gồm cả dimension):
 |---|---:|---:|---:|---:|---:|---:|
 | B1. Lọc 1 tháng (Q1) | 1 / 3.8 MiB | 15 / 503.8 MiB | 1 / 2.3 MiB | 2 / 42.8 MiB | 1 / 2.3 MiB | 1 / 4.1 KiB |
 | B2. Tổng hợp 1 năm (Q1, Q2) | 12 / 22.1 MiB | 16 / 423.4 MiB | 13 / 49.6 MiB | 3 / 40.8 MiB | 13 / 33.5 MiB | 1 / 4.1 KiB |
-| B3. Star join 4 dimension (Q4, Q7, Q8) | 14 / 42.1 MiB | 19 / 369.4 MiB | 122 / 37.3 MiB | 24 / 36.2 MiB | 122 / 37.1 MiB | – |
+| B3. Star join 4 dimension (Q4, Q7, Q8) | 14 / 42.1 MiB | 19 / 369.4 MiB | 122 / 37.3 MiB | 24 / 36.2 MiB | 122 / 37.1 MiB | 10 / 949.8 KiB |
 | B4. Top-N theo MCC (Q4) | 120 / 175.1 MiB | 16 / 169.6 MiB | 119 / 180.6 MiB | 21 / 170.8 MiB | 119 / 179.5 MiB | 10 / 176.4 KiB |
 | B5. Phân khúc khách hàng (Q7) | 119 / 358.1 MiB | 15 / 547.6 MiB | 118 / 560.7 MiB | 20 / 529.4 MiB | 118 / 411.7 MiB | 10 / 204.3 KiB |
-| B6. Quét toàn bảng (Q3) | 118 / 202.1 MiB | 16 / 172.1 MiB | 119 / 208.4 MiB | 21 / 145.0 MiB | 119 / 186.3 MiB | – |
+| B6. Quét toàn bảng (Q3) | 118 / 202.1 MiB | 16 / 172.1 MiB | 119 / 208.4 MiB | 21 / 145.0 MiB | 119 / 186.3 MiB | 10 / 1.0 MiB |
 
 Kết quả mọi cấu hình trùng C3: có.
 
