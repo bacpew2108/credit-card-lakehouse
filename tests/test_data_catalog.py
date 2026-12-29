@@ -30,6 +30,7 @@ def code_columns():
         out["silver", short(table)] = ddl_columns(ddl)
     out["silver", short(h.SILVER_TXN)] = ddl_columns(silver_transactions.SILVER_DDL)
     out["silver", short(h.SILVER_MERCHANTS)] = ddl_columns(silver_merchants.DDL)
+    out["silver", short(h.SILVER_MERCHANT_LOCATIONS)] = ddl_columns(silver_merchants.LOCATIONS_DDL)
     for name, (_, _, ddl) in gold_dimensions.DIMS.items():
         out["gold", short(h.GOLD_DIMS[name])] = ddl_columns(ddl)
     out["gold", short(h.GOLD_FACT)] = ddl_columns(gold_fact.FACT_DDL)

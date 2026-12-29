@@ -3,11 +3,12 @@
 import os
 import time
 import traceback
+import uuid
 from datetime import datetime, timezone
 from functools import reduce
 from operator import and_
 
-from pyspark.sql import SparkSession
+from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 from common import helpers as h
@@ -19,7 +20,12 @@ LOG_COLS = """
     run_id STRING, source STRING, batch_id STRING,
     source_count BIGINT, row_count BIGINT, checksum STRING,
     status STRING, message STRING,
-    started_at TIMESTAMP, finished_at TIMESTAMP"""
+    started_at TIMESTAMP, finished_at TIMESTAMP, source_watermark STRING"""
+# Các batch ngày đã đi hết pipeline tới Gold, ứng với lần nạp Bronze nào (ghi bởi publish_run_report). Ngày có lần
+# nạp Bronze mới hơn lần công bố cuối là ngày còn dang dở: mọi bước sau Bronze phải xử lý nó (helpers.pending_days)
+PUBLISH_TABLE = "ops.pipeline.batch_publishes"
+PUBLISH_COLS = """
+    run_id STRING, batch_id STRING, bronze_loaded_at TIMESTAMP, published_at TIMESTAMP"""
 # Kết quả rule chất lượng dữ liệu, một dòng cho mỗi (lần chạy, batch, rule); ghi bởi spark/quality
 DQ_TABLE = "ops.pipeline.dq_results"
 DQ_COLS = """
@@ -51,19 +57,33 @@ STATS_COLS = """
     data_files INT, snapshots INT"""
 
 
+# Thuộc tính lưu trữ của mọi bảng. ZSTD mức 9 nhỏ hơn GZIP 4–10% và đọc nhanh hơn, ghi không chậm hơn đáng kể
+# (docs/week11.md); không khai báo thì bảng tạo qua REST catalog dùng GZIP. Mỗi commit sinh một metadata.json: chỉ
+# giữ 20 bản gần nhất.
+STORAGE_PROPS = {
+    "write.parquet.compression-codec": "zstd",
+    "write.parquet.compression-level": "9",
+    "write.metadata.delete-after-commit.enabled": "true",
+    "write.metadata.previous-versions-max": "20",
+}
+TABLE_PROPS = "TBLPROPERTIES (" + ", ".join(
+    f"'{k}' = '{v}'" for k, v in {"format-version": "2", **STORAGE_PROPS}.items()) + ")"
+
+
 def ensure_ops_table(spark, table, cols):
-    spark.sql(f"""
-        CREATE TABLE IF NOT EXISTS {table} ({cols}
-        ) USING iceberg
-        TBLPROPERTIES ('format-version' = '2')
-    """)
+    """Tạo bảng nếu chưa có; bảng cũ thiếu cột mới ở cuối thì thêm cột (schema evolution, không ghi lại dữ liệu)."""
+    spark.sql(f"CREATE TABLE IF NOT EXISTS {table} ({cols}) USING iceberg {TABLE_PROPS}")
+    have = set(spark.table(table).columns)
+    missing = [c.strip() for c in cols.split(",") if c.split()[0] not in have]
+    if missing:
+        spark.sql(f"ALTER TABLE {table} ADD COLUMNS ({', '.join(missing)})")
 
 
 def get_spark(app):
     spark = SparkSession.builder.appName(app).getOrCreate()
     for ns in NAMESPACES:
         spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {ns}")
-    for table, cols in ((LOG_TABLE, LOG_COLS), (DQ_TABLE, DQ_COLS)):
+    for table, cols in ((LOG_TABLE, LOG_COLS), (DQ_TABLE, DQ_COLS), (PUBLISH_TABLE, PUBLISH_COLS)):
         ensure_ops_table(spark, table, cols)
     return spark
 
@@ -124,7 +144,7 @@ def ensure_bronze_table(spark, table, cols, partition=None, extra_ddl=None):
             _ingested_at TIMESTAMP, _source STRING, _batch_id STRING{extra}
         ) USING iceberg
         {f"PARTITIONED BY ({partition})" if partition else ""}
-        TBLPROPERTIES ('format-version' = '2')
+        {TABLE_PROPS}
     """)
 
 
@@ -136,7 +156,7 @@ def ensure_silver_table(spark, table, cols_ddl, partition=None):
             _batch_id STRING, _updated_at TIMESTAMP
         ) USING iceberg
         {f"PARTITIONED BY ({partition})" if partition else ""}
-        TBLPROPERTIES ('format-version' = '2')
+        {TABLE_PROPS}
     """)
 
 
@@ -147,7 +167,10 @@ def with_metadata(df, source, batch_id):
 
 
 def read_jdbc(spark, sql):
-    """Đọc core_card qua JDBC; thông tin kết nối lấy từ biến môi trường của container."""
+    """Đọc core_card qua JDBC; thông tin kết nối lấy từ biến môi trường của container. sql là một câu truy vấn, hoặc
+    danh sách câu truy vấn cùng cột: mỗi câu là một task có kết nối riêng, Spark chạy cùng lúc theo số nhân có."""
+    if not isinstance(sql, str):
+        return reduce(DataFrame.unionAll, [read_jdbc(spark, q) for q in sql])
     return (spark.read.format("jdbc")
             .option("url", os.environ["SOURCE_JDBC_URL"])
             .option("user", os.environ["SOURCE_DB_USER"])
@@ -163,11 +186,19 @@ def count_jdbc(spark, table, where=""):
     return int(read_jdbc(spark, sql).first()["n"])
 
 
+def _checksum_aggs(cols):
+    return F.count(F.lit(1)).alias("n"), F.sum(F.xxhash64(*cols).cast("decimal(38,0)")).alias("s")
+
+
 def checksum(df, cols):
     """Tổng xxhash64 các cột nghiệp vụ: không phụ thuộc thứ tự dòng, dùng để so hai lần nạp."""
-    row = df.agg(F.count(F.lit(1)).alias("n"),
-                 F.sum(F.xxhash64(*cols).cast("decimal(38,0)")).alias("s")).first()
+    row = df.agg(*_checksum_aggs(cols)).first()
     return int(row["n"]), str(row["s"] or 0)
+
+
+def checksum_by(df, key, cols):
+    """{giá trị của key: (số dòng, checksum)} trong một lượt quét (xem checksum)."""
+    return {r[key]: (int(r["n"]), str(r["s"] or 0)) for r in df.groupBy(key).agg(*_checksum_aggs(cols)).collect()}
 
 
 def overwrite_table(spark, df, table, cols):
@@ -181,13 +212,56 @@ def run_id():
     return os.environ.get("AIRFLOW_CTX_DAG_RUN_ID") or f"manual__{datetime.now(timezone.utc):%Y%m%dT%H%M%S}"
 
 
+def _states(spark, source):
+    """(helpers.latest_states của nguồn, {batch_id: lần nạp Bronze đã công bố}). Đọc hết dòng của hai bảng nhỏ bằng
+    một lượt quét rồi tính ở driver: mỗi job đều cần, mà GROUP BY trên cụm tốn 1–2 giây một truy vấn. Thời điểm là số
+    micro giây để không lệch múi giờ khi ghi lại."""
+    rows = spark.sql(f"""
+        SELECT true AS is_log, batch_id, status, source_watermark, unix_micros(finished_at) AS at
+        FROM {LOG_TABLE} WHERE source = '{source}'
+        UNION ALL SELECT false, batch_id, NULL, NULL, unix_micros(bronze_loaded_at) FROM {PUBLISH_TABLE}
+    """).collect()
+    published = {}
+    for r in rows:
+        if not r.is_log:
+            published[r.batch_id] = max(r.at, published.get(r.batch_id, 0))
+    return h.latest_states((r.batch_id, r.status, r.source_watermark, r.at) for r in rows if r.is_log), published
+
+
 def latest_status(spark, source):
     """{batch_id: trạng thái lần nạp gần nhất} của một nguồn trong ops.pipeline.ingestion_log."""
-    rows = spark.sql(f"""
-        SELECT batch_id, max_by(status, finished_at) AS status
-        FROM {LOG_TABLE} WHERE source = '{source}' GROUP BY batch_id
-    """).collect()
-    return {r.batch_id: r.status for r in rows}
+    return {b: status for b, (status, _, _) in _states(spark, source)[0].items()}
+
+
+def batch_states(spark, source):
+    """{batch_id: (trạng thái, watermark)} của lần nạp gần nhất (xem helpers.changed_batches)."""
+    return {b: (status, mark) for b, (status, mark, _) in _states(spark, source)[0].items()}
+
+
+def mark_published(spark, rid):
+    """Ghi nhận mọi ngày còn dang dở là đã đi hết pipeline, ứng với đúng lần nạp Bronze hiện tại của chúng. Gọi ở cuối
+    dag_daily: các bước trước đã xử lý đúng tập ngày này (targets), và DAG chỉ chạy một lần tại một thời điểm."""
+    pending = h.pending_days(*_states(spark, h.SRC_TXN))
+    rows = [f"('{rid}', '{b}', timestamp_micros({at}), current_timestamp())" for b, at in sorted(pending.items())]
+    if rows:
+        spark.sql(f"INSERT INTO {PUBLISH_TABLE} VALUES {', '.join(rows)}")
+
+
+def targets(spark, args):
+    """(batch giao dịch thật mà job phải xử lý, latest_status) từ tham số dòng lệnh (helpers.add_batch_args): --day D →
+    cửa sổ ngày (helpers.day_window) cùng mọi ngày còn dang dở (helpers.pending_days); --month, --from/--to → tháng,
+    hoặc các ngày của tháng nếu tháng được nạp theo ngày."""
+    states, published = _states(spark, h.SRC_TXN)
+    statuses = {b: status for b, (status, _, _) in states.items()}
+    if args.day:
+        batches = sorted({*h.day_window(args.day, args.lookback, statuses, args.from_day), *h.pending_days(states, published)})
+    else:
+        batches = h.expand_months(h.resolve_months(args), statuses)
+    return batches, statuses
+
+
+def target_batches(spark, args):
+    return targets(spark, args)[0]
 
 
 def loaded_batches(spark, source):
@@ -213,25 +287,41 @@ def require_bronze(spark, source, batch_id=None, statuses=None):
     return batch_id
 
 
-def merge_changes(spark, src, table, key, cols, scope=None):
+def merge_changes(spark, src, table, key, cols, scope=None, keys=None, unique=False):
     """Đồng bộ bảng Silver với src bằng MERGE INTO, chỉ ghi các dòng thực sự thay đổi.
 
     src có cột key, cols và _batch_id. scope là điều kiện SQL trên bảng đích, viết với tiền tố
     {t} trước tên cột (VD "{t}transaction_ts >= …"), để giới hạn phạm vi đồng bộ và để Iceberg
-    chỉ quét các partition liên quan; None là cả bảng. Trong phạm vi đó, sau khi chạy bảng đích
+    chỉ quét các partition liên quan; None là cả bảng. keys (DataFrame một cột key, không trùng) giới hạn phạm vi theo
+    khóa: src chỉ gồm các khóa này, dòng có khóa khác được giữ nguyên. Trong phạm vi đó, sau khi chạy bảng đích
     trùng src: dòng mới → INSERT, dòng khác → UPDATE, dòng không còn trong src → DELETE.
 
+    unique: nơi gọi đã bảo đảm key không NULL, không trùng (Silver giao dịch: rule R01), nên không kiểm tra lại.
+
     Phần chênh lệch được tính trước (full outer join src với dữ liệu hiện có), nên chạy lại khi
-    không có gì thay đổi thì không ghi gì, không tạo snapshot. Trả về {"I": n, "U": n, "D": n}.
+    không có gì thay đổi thì không ghi gì, không tạo snapshot. Phạm vi đích còn trống (nạp lần đầu) thì ghi thêm
+    thẳng. Trả về {"I": n, "U": n, "D": n}.
     """
-    src = src.persist()   # src thường là phép tính nặng (VD merchants): chỉ tính một lần
-    n, n_key, n_distinct = src.agg(F.count(F.lit(1)), F.count(key), F.countDistinct(key)).first()
-    if not n == n_key == n_distinct:
-        src.unpersist()
-        raise ValueError(f"{table}: src có {n - n_key} dòng {key} NULL, {n_key - n_distinct} dòng trùng {key}")
+    if unique:
+        n = None
+    else:
+        src = src.persist()   # src thường là phép tính nặng (VD merchants): chỉ tính một lần
+        n, n_key, n_distinct = src.agg(F.count(F.lit(1)), F.count(key), F.countDistinct(key)).first()
+        if not n == n_key == n_distinct:
+            src.unpersist()
+            raise ValueError(f"{table}: src có {n - n_key} dòng {key} NULL, {n_key - n_distinct} dòng trùng {key}")
     cur = spark.table(table)
     if scope:
         cur = cur.where(scope.format(t=""))
+    if keys is not None:
+        cur = cur.join(F.broadcast(keys), key, "left_semi")
+    all_cols = [key, *cols, "_batch_id", "_updated_at"]
+    if not cur.limit(1).count():
+        n = src.count() if n is None else n
+        if n:
+            src.withColumn("_updated_at", F.current_timestamp()).select(*all_cols).writeTo(table).append()
+        src.unpersist()
+        return {"I": n, "U": 0, "D": 0}
     s, c = src.alias("s"), cur.select(key, *cols).alias("c")
     same = reduce(and_, [F.col(f"s.{x}").eqNullSafe(F.col(f"c.{x}")) for x in cols])
     op = (F.when(F.col(f"c.{key}").isNull(), "I")
@@ -246,12 +336,15 @@ def merge_changes(spark, src, table, key, cols, scope=None):
              .persist())
     counts = {"I": 0, "U": 0, "D": 0}
     counts.update({r["_op"]: r["count"] for r in diff.groupBy("_op").count().collect()})
-    if any(counts.values()):
-        diff.createOrReplaceTempView("_changes")
-        all_cols = [key, *cols, "_batch_id", "_updated_at"]
+    if counts["I"] and not counts["U"] and not counts["D"]:
+        # Chỉ có dòng mới (trường hợp của mọi đêm bình thường): ghi thêm, không phải join với bảng đích lần nữa
+        diff.select(*all_cols).writeTo(table).append()
+    elif any(counts.values()):
+        view = f"_changes_{uuid.uuid4().hex}"       # tên riêng: vài MERGE có thể chạy cùng lúc trong một session
+        diff.createOrReplaceTempView(view)
         on = f"t.{key} = s.{key}" + (f" AND {scope.format(t='t.')}" if scope else "")
         spark.sql(f"""
-            MERGE INTO {table} t USING _changes s
+            MERGE INTO {table} t USING {view} s
             ON {on}
             WHEN MATCHED AND s._op = 'D' THEN DELETE
             WHEN MATCHED AND s._op = 'U' THEN
@@ -259,38 +352,68 @@ def merge_changes(spark, src, table, key, cols, scope=None):
             WHEN NOT MATCHED AND s._op = 'I' THEN
                 INSERT ({", ".join(all_cols)}) VALUES ({", ".join(f"s.{x}" for x in all_cols)})
         """)
+        spark.catalog.dropTempView(view)
     diff.unpersist()
     src.unpersist()
     return counts
 
 
-def run_batch(spark, rid, source, batch_id, load, done=frozenset(), force=False):
-    """Nạp một batch có ghi ops.pipeline.ingestion_log.
+def log_removed(spark, rid, batch_ids, message):
+    """Ghi REMOVED vào ingestion_log cho các batch giao dịch đã bị gỡ khỏi lakehouse (rebuild.py drop), để
+    lần nạp sau không coi chúng là đã nạp."""
+    now = datetime.now(timezone.utc)
+    rows = [(rid, h.SRC_TXN, b, None, None, None, h.REMOVED, message, now, now, None) for b in batch_ids]
+    spark.createDataFrame(rows, LOG_COLS).writeTo(LOG_TABLE).append()
 
-    load() ghi dữ liệu và trả về (source_count, row_count, checksum). Batch đã SUCCESS thì bỏ
-    qua, trừ khi force. Lệch số dòng nguồn/Bronze (R10) thì ghi FAILED và báo lỗi.
-    Trả về True nếu đã nạp, False nếu bỏ qua.
+
+def run_batches(spark, rid, source, batch_ids, load, done=frozenset(), force=False):
+    """Nạp một nhóm batch trong một lượt, ghi ops.pipeline.ingestion_log một dòng cho mỗi batch.
+
+    load(các batch phải nạp) ghi dữ liệu và trả về {batch: (source_count, row_count, checksum[, watermark])}; batch
+    không có trong kết quả là batch nguồn không có dòng nào. Batch đã SUCCESS thì bỏ qua, trừ khi force. Batch lệch
+    số dòng nguồn/Bronze (R10) hoặc không có dữ liệu thì chỉ batch đó là FAILED, các batch khác của nhóm vẫn
+    SUCCESS, rồi báo lỗi. load() lỗi thì cả nhóm FAILED. Trả về số batch đã nạp.
     """
-    if batch_id in done and not force:
-        print(f"[skip] {source} {batch_id}: đã nạp thành công (dùng --force để nạp lại)")
-        return False
+    todo = [b for b in batch_ids if force or b not in done]
+    for b in batch_ids:
+        if b not in todo:
+            print(f"[skip] {source} {b}: đã nạp thành công (dùng --force để nạp lại)")
+    if not todo:
+        return 0
     started, t0 = datetime.now(timezone.utc), time.time()
-    src_n = row_n = None
-    cks = None
+    found, blocked, empty = {}, [], []
     # Giá trị khi bị ngắt giữa chừng (Ctrl+C: KeyboardInterrupt không phải Exception), để finally vẫn ghi log
-    status, msg = "FAILED", "bị ngắt trước khi nạp xong"
+    error = "bị ngắt trước khi nạp xong"
     try:
-        src_n, row_n, cks = load()
-        if src_n != row_n:
-            raise h.Blocked(f"[BLOCK] R10 {source} {batch_id}: nguồn {src_n} dòng, Bronze {row_n} dòng")
-        status, msg = "SUCCESS", None
+        found = load(todo)
+        error = None
     except Exception as e:
-        status, msg = "FAILED", "".join(traceback.format_exception_only(e)).strip()[:1000]
+        error = "".join(traceback.format_exception_only(e)).strip()[:1000]
         raise
     finally:
-        row = (rid, source, batch_id, src_n, row_n, cks, status, msg,
-               started, datetime.now(timezone.utc))
-        spark.createDataFrame([row], LOG_COLS).writeTo(LOG_TABLE).append()
-        print(f"[{status.lower()}] {source} {batch_id}: nguồn {src_n}, bronze {row_n}, "
-              f"checksum {cks}, {time.time() - t0:.1f}s")
-    return True
+        finished, rows = datetime.now(timezone.utc), []
+        for b in todo:
+            src_n, row_n, cks, *rest = found.get(b, (None, None, None))
+            msg = error
+            if error is None and b not in found:
+                msg = f"nguồn không có dữ liệu của {source} {b}"
+                empty.append(msg)
+            elif error is None and src_n != row_n:
+                msg = f"R10 {source} {b}: nguồn {src_n} dòng, Bronze {row_n} dòng"
+                blocked.append(msg)
+            status = "FAILED" if msg else "SUCCESS"
+            rows.append((rid, source, b, src_n, row_n, cks, status, msg, started, finished, rest[0] if rest else None))
+            print(f"[{status.lower()}] {source} {b}: nguồn {src_n}, bronze {row_n}, checksum {cks}")
+        spark.createDataFrame(rows, LOG_COLS).coalesce(1).writeTo(LOG_TABLE).append()
+        print(f"[bronze] {source} {h.batch_label(todo)}: {len(todo)} batch, {time.time() - t0:.1f}s")
+    if blocked:
+        raise h.Blocked(f"[BLOCK] {'; '.join(blocked)}")
+    if empty:
+        raise RuntimeError("; ".join(empty))
+    return len(todo)
+
+
+def run_batch(spark, rid, source, batch_id, load, done=frozenset(), force=False):
+    """run_batches cho một batch: load() trả về (source_count, row_count, checksum[, watermark]).
+    Trả về True nếu đã nạp, False nếu bỏ qua."""
+    return bool(run_batches(spark, rid, source, [batch_id], lambda _: {batch_id: load()}, done, force))

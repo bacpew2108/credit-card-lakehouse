@@ -1,0 +1,120 @@
+{
+ "measured_at": "2026-12-28T13:56:03+00:00",
+ "rounds": 10,
+ "queries": [
+  "q01a_monthly_trend",
+  "q01b_seasonality",
+  "q02_channel_mix",
+  "q04a_mcc_group",
+  "q04b_top_mcc",
+  "q05a_state",
+  "q05c_online_foreign",
+  "q06a_error_rate",
+  "q06b_refund_by_group",
+  "q07_segment_spend",
+  "q08_card_brand_type",
+  "q09_utilization",
+  "q10a_batches"
+ ],
+ "layouts": {
+  "month": {
+   "files_per_query": 118,
+   "files_total": 1894,
+   "sum_median_ms": 2081.5,
+   "concurrent_s": 1.271,
+   "concurrent_runs_s": [
+    1.942,
+    1.406,
+    1.949,
+    1.157,
+    1.145,
+    1.31,
+    1.124,
+    0.691,
+    1.695,
+    1.232
+   ],
+   "per_query_ms": {
+    "q01a_monthly_trend": 83.0,
+    "q01b_seasonality": 108.0,
+    "q02_channel_mix": 120.5,
+    "q04a_mcc_group": 104.0,
+    "q04b_top_mcc": 119.5,
+    "q05a_state": 119.0,
+    "q05c_online_foreign": 102.5,
+    "q06a_error_rate": 159.5,
+    "q06b_refund_by_group": 92.5,
+    "q07_segment_spend": 179.5,
+    "q08_card_brand_type": 338.0,
+    "q09_utilization": 263.5,
+    "q10a_batches": 292.0
+   }
+  },
+  "year": {
+   "files_per_query": 10,
+   "files_total": 175,
+   "sum_median_ms": 1276.0,
+   "concurrent_s": 0.7925,
+   "concurrent_runs_s": [
+    0.714,
+    1.053,
+    0.876,
+    0.777,
+    1.015,
+    0.808,
+    1.106,
+    0.735,
+    0.61,
+    0.689
+   ],
+   "per_query_ms": {
+    "q01a_monthly_trend": 60.0,
+    "q01b_seasonality": 75.0,
+    "q02_channel_mix": 69.5,
+    "q04a_mcc_group": 73.0,
+    "q04b_top_mcc": 63.0,
+    "q05a_state": 68.0,
+    "q05c_online_foreign": 62.0,
+    "q06a_error_rate": 107.0,
+    "q06b_refund_by_group": 55.5,
+    "q07_segment_spend": 83.0,
+    "q08_card_brand_type": 112.0,
+    "q09_utilization": 109.0,
+    "q10a_batches": 339.0
+   }
+  },
+  "none": {
+   "files_per_query": 1,
+   "files_total": 32,
+   "sum_median_ms": 1169.5,
+   "concurrent_s": 0.7815000000000001,
+   "concurrent_runs_s": [
+    1.078,
+    0.793,
+    0.77,
+    0.752,
+    1.296,
+    0.966,
+    0.576,
+    0.931,
+    0.77,
+    0.494
+   ],
+   "per_query_ms": {
+    "q01a_monthly_trend": 54.0,
+    "q01b_seasonality": 77.0,
+    "q02_channel_mix": 72.0,
+    "q04a_mcc_group": 68.0,
+    "q04b_top_mcc": 56.5,
+    "q05a_state": 68.0,
+    "q05c_online_foreign": 57.0,
+    "q06a_error_rate": 85.0,
+    "q06b_refund_by_group": 46.0,
+    "q07_segment_spend": 70.0,
+    "q08_card_brand_type": 159.5,
+    "q09_utilization": 86.0,
+    "q10a_batches": 270.5
+   }
+  }
+ }
+}

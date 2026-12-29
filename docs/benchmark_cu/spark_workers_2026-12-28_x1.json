@@ -1,0 +1,2500 @@
+{
+ "scale": "x1",
+ "mode": "run",
+ "started_at": "2026-12-28T13:05:39+00:00",
+ "host_cpus": 8,
+ "order": "ABBA",
+ "fingerprints": {
+  "2019-10": {
+   "bronze.card.transactions_raw": [
+    117374,
+    "F22DF714691B1EB9"
+   ],
+   "silver.card.transactions": [
+    117374,
+    "22A688B9251C9327"
+   ],
+   "gold.card.fact_transaction": [
+    117374,
+    "537700BE94B51AF2"
+   ],
+   "gold.card.mart_monthly_kpi": [
+    1,
+    "F41EE0DC9E558212"
+   ],
+   "gold.card.mart_mcc_monthly": [
+    107,
+    "7896EE767DB61637"
+   ],
+   "gold.card.mart_geo_monthly": [
+    71,
+    "43BF8C2CF693D887"
+   ],
+   "gold.card.mart_error_monthly": [
+    13,
+    "6C2889F4F6B43AD5"
+   ],
+   "gold.card.mart_customer_segment_monthly": [
+    124,
+    "2993C0267E8FADD3"
+   ],
+   "gold.card.mart_card_monthly": [
+    3372,
+    "5BB1608C4929EF86"
+   ],
+   "tổng tiền fact": [
+    "117374",
+    "4990303.88"
+   ]
+  },
+  "2019-10-01": {
+   "bronze.card.transactions_raw": [
+    3363,
+    "EFC683217749068F"
+   ],
+   "silver.card.transactions": [
+    3363,
+    "B227D72F7C883707"
+   ],
+   "gold.card.fact_transaction": [
+    3363,
+    "E0AFAD939E08ECCE"
+   ],
+   "gold.card.mart_monthly_kpi": [
+    1,
+    "EA38E39DAD49E7B3"
+   ],
+   "gold.card.mart_mcc_monthly": [
+    83,
+    "DAC48284B5531450"
+   ],
+   "gold.card.mart_geo_monthly": [
+    57,
+    "FD6573F8C727E4D6"
+   ],
+   "gold.card.mart_error_monthly": [
+    10,
+    "25B5196107600E6B"
+   ],
+   "gold.card.mart_customer_segment_monthly": [
+    124,
+    "48CB8DEF8F5DD670"
+   ],
+   "gold.card.mart_card_monthly": [
+    1792,
+    "1530780BEE4997B8"
+   ],
+   "tổng tiền fact": [
+    "3363",
+    "154738.35"
+   ]
+  },
+  "2019-10-02": {
+   "bronze.card.transactions_raw": [
+    6904,
+    "C4BAF21824C070AA"
+   ],
+   "silver.card.transactions": [
+    6904,
+    "DF0C9F0459A84E14"
+   ],
+   "gold.card.fact_transaction": [
+    6904,
+    "30117DD7BE19F799"
+   ],
+   "gold.card.mart_monthly_kpi": [
+    1,
+    "829AE5213BB02B1E"
+   ],
+   "gold.card.mart_mcc_monthly": [
+    94,
+    "8DD04ADD88D61CDA"
+   ],
+   "gold.card.mart_geo_monthly": [
+    60,
+    "15D01A04128ED90F"
+   ],
+   "gold.card.mart_error_monthly": [
+    11,
+    "2D4A45EA78001301"
+   ],
+   "gold.card.mart_customer_segment_monthly": [
+    124,
+    "2ABB08658FD94681"
+   ],
+   "gold.card.mart_card_monthly": [
+    2520,
+    "229F023DEE9A9C94"
+   ],
+   "tổng tiền fact": [
+    "6904",
+    "305349.47"
+   ]
+  },
+  "2019-10-03": {
+   "bronze.card.transactions_raw": [
+    10801,
+    "420918AA68951FE4"
+   ],
+   "silver.card.transactions": [
+    10801,
+    "2E586FDBC3B64E09"
+   ],
+   "gold.card.fact_transaction": [
+    10801,
+    "8C4247CD95ABC9CD"
+   ],
+   "gold.card.mart_monthly_kpi": [
+    1,
+    "4238FAC8B8C67568"
+   ],
+   "gold.card.mart_mcc_monthly": [
+    96,
+    "F3DC88C1A8A2ED0A"
+   ],
+   "gold.card.mart_geo_monthly": [
+    61,
+    "6AB49172BB4D6653"
+   ],
+   "gold.card.mart_error_monthly": [
+    11,
+    "7F5CA8EA212E6CE5"
+   ],
+   "gold.card.mart_customer_segment_monthly": [
+    124,
+    "F05DC306C4E833D6"
+   ],
+   "gold.card.mart_card_monthly": [
+    2863,
+    "5C8EEC40CDDE4B0F"
+   ],
+   "tổng tiền fact": [
+    "10801",
+    "465530.51"
+   ]
+  },
+  "2019-10-04": {
+   "bronze.card.transactions_raw": [
+    14796,
+    "114AC44894FB468C"
+   ],
+   "silver.card.transactions": [
+    14796,
+    "C122DD5CA679D128"
+   ],
+   "gold.card.fact_transaction": [
+    14796,
+    "B7E3F00887C06079"
+   ],
+   "gold.card.mart_monthly_kpi": [
+    1,
+    "644F8708344911B1"
+   ],
+   "gold.card.mart_mcc_monthly": [
+    98,
+    "2D351A57BC81E25B"
+   ],
+   "gold.card.mart_geo_monthly": [
+    62,
+    "94099C5FAB7CFBCF"
+   ],
+   "gold.card.mart_error_monthly": [
+    12,
+    "8B9DA2427D7966F1"
+   ],
+   "gold.card.mart_customer_segment_monthly": [
+    124,
+    "403D6CF5839988CD"
+   ],
+   "gold.card.mart_card_monthly": [
+    3035,
+    "E84D96C025A013A0"
+   ],
+   "tổng tiền fact": [
+    "14796",
+    "635545.97"
+   ]
+  },
+  "2019-10-05": {
+   "bronze.card.transactions_raw": [
+    18658,
+    "A0217C4B67D4E477"
+   ],
+   "silver.card.transactions": [
+    18658,
+    "8C3E2032343472EB"
+   ],
+   "gold.card.fact_transaction": [
+    18658,
+    "DF2625389AE42A44"
+   ],
+   "gold.card.mart_monthly_kpi": [
+    1,
+    "22711020A5A294CF"
+   ],
+   "gold.card.mart_mcc_monthly": [
+    100,
+    "7FE6EC520ECAD79F"
+   ],
+   "gold.card.mart_geo_monthly": [
+    62,
+    "3239D5E6E73154DE"
+   ],
+   "gold.card.mart_error_monthly": [
+    13,
+    "51D0D1CB971D35CF"
+   ],
+   "gold.card.mart_customer_segment_monthly": [
+    124,
+    "0FBF5A8C5B52C420"
+   ],
+   "gold.card.mart_card_monthly": [
+    3144,
+    "B4C43BB216F5BCDE"
+   ],
+   "tổng tiền fact": [
+    "18658",
+    "798919.62"
+   ]
+  },
+  "118 tháng": {
+   "gold.card.mart_monthly_kpi": [
+    118,
+    "013B5F37937A941E"
+   ],
+   "gold.card.mart_mcc_monthly": [
+    12786,
+    "7E9D18CC6F2F6CC9"
+   ],
+   "gold.card.mart_geo_monthly": [
+    8686,
+    "BF5BAC81C0D96A2C"
+   ],
+   "gold.card.mart_error_monthly": [
+    1292,
+    "AD573E7C5D408324"
+   ],
+   "gold.card.mart_customer_segment_monthly": [
+    15461,
+    "B9BB2A20706F1FF3"
+   ],
+   "gold.card.mart_card_monthly": [
+    380845,
+    "31F7962B6C5A1597"
+   ]
+  }
+ },
+ "runs": [
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:05:47+00:00",
+   "total_s": 36.48,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 2.64,
+    "reconcile_src_bronze": 1.28,
+    "silver_transform": 12.73,
+    "dq_silver": 3.27,
+    "gold_build": 8.21,
+    "refresh_marts": 3.7,
+    "reconcile_silver_gold": 1.77,
+    "publish_run_report": 2.71
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 4.6,
+    "swap_mb": 1088,
+    "free_gb": 60.7
+   },
+   "host_after": {
+    "load": 4.0,
+    "swap_mb": 1088,
+    "free_gb": 60.7
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:06:32+00:00",
+   "total_s": 39.04,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 2.92,
+    "reconcile_src_bronze": 1.4,
+    "silver_transform": 12.28,
+    "dq_silver": 3.47,
+    "gold_build": 9.51,
+    "refresh_marts": 4.58,
+    "reconcile_silver_gold": 1.93,
+    "publish_run_report": 2.81
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 4.4,
+    "swap_mb": 1088,
+    "free_gb": 60.7
+   },
+   "host_after": {
+    "load": 3.9,
+    "swap_mb": 1080,
+    "free_gb": 60.7
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:07:19+00:00",
+   "total_s": 37.53,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 2.48,
+    "reconcile_src_bronze": 1.31,
+    "silver_transform": 12.96,
+    "dq_silver": 3.36,
+    "gold_build": 8.64,
+    "refresh_marts": 4.22,
+    "reconcile_silver_gold": 1.66,
+    "publish_run_report": 2.76
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.7,
+    "swap_mb": 1080,
+    "free_gb": 60.7
+   },
+   "host_after": {
+    "load": 3.0,
+    "swap_mb": 1080,
+    "free_gb": 60.7
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 4,
+   "warmup": false,
+   "at": "2026-12-28T13:08:04+00:00",
+   "total_s": 39.86,
+   "steps": {
+    "check_source": 0.14,
+    "extract_to_bronze": 2.29,
+    "reconcile_src_bronze": 1.25,
+    "silver_transform": 13.49,
+    "dq_silver": 3.58,
+    "gold_build": 8.85,
+    "refresh_marts": 4.58,
+    "reconcile_silver_gold": 2.49,
+    "publish_run_report": 3.19
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.1,
+    "swap_mb": 1080,
+    "free_gb": 60.7
+   },
+   "host_after": {
+    "load": 4.0,
+    "swap_mb": 1080,
+    "free_gb": 60.7
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "D",
+   "label": "2019-10-01",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:08:52+00:00",
+   "total_s": 57.05,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 8.84,
+    "reconcile_src_bronze": 1.42,
+    "silver_transform": 27.36,
+    "dq_silver": 3.25,
+    "gold_build": 8.12,
+    "refresh_marts": 3.74,
+    "reconcile_silver_gold": 1.59,
+    "publish_run_report": 2.58
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.4,
+    "swap_mb": 1080,
+    "free_gb": 60.6
+   },
+   "host_after": {
+    "load": 3.4,
+    "swap_mb": 1080,
+    "free_gb": 60.6
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "D",
+   "label": "2019-10-02",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:09:51+00:00",
+   "total_s": 38.43,
+   "steps": {
+    "check_source": 0.17,
+    "extract_to_bronze": 8.89,
+    "reconcile_src_bronze": 1.32,
+    "silver_transform": 8.14,
+    "dq_silver": 3.82,
+    "gold_build": 7.63,
+    "refresh_marts": 3.96,
+    "reconcile_silver_gold": 1.67,
+    "publish_run_report": 2.83
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.4,
+    "swap_mb": 1080,
+    "free_gb": 60.6
+   },
+   "host_after": {
+    "load": 3.7,
+    "swap_mb": 1080,
+    "free_gb": 60.6
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "D",
+   "label": "2019-10-03",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:10:32+00:00",
+   "total_s": 37.12,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 9.17,
+    "reconcile_src_bronze": 1.32,
+    "silver_transform": 7.69,
+    "dq_silver": 2.42,
+    "gold_build": 7.92,
+    "refresh_marts": 4.05,
+    "reconcile_silver_gold": 1.75,
+    "publish_run_report": 2.66
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.7,
+    "swap_mb": 1080,
+    "free_gb": 60.6
+   },
+   "host_after": {
+    "load": 4.0,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "D",
+   "label": "2019-10-04",
+   "rep": 4,
+   "warmup": false,
+   "at": "2026-12-28T13:11:11+00:00",
+   "total_s": 37.23,
+   "steps": {
+    "check_source": 0.18,
+    "extract_to_bronze": 8.89,
+    "reconcile_src_bronze": 1.31,
+    "silver_transform": 7.9,
+    "dq_silver": 2.61,
+    "gold_build": 7.55,
+    "refresh_marts": 4.3,
+    "reconcile_silver_gold": 1.8,
+    "publish_run_report": 2.69
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 4.0,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "host_after": {
+    "load": 4.2,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "D",
+   "label": "2019-10-05",
+   "rep": 5,
+   "warmup": false,
+   "at": "2026-12-28T13:11:50+00:00",
+   "total_s": 38.05,
+   "steps": {
+    "check_source": 0.2,
+    "extract_to_bronze": 8.57,
+    "reconcile_src_bronze": 1.49,
+    "silver_transform": 8.51,
+    "dq_silver": 2.43,
+    "gold_build": 7.79,
+    "refresh_marts": 4.14,
+    "reconcile_silver_gold": 1.75,
+    "publish_run_report": 3.17
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 4.2,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "host_after": {
+    "load": 4.8,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:13:18+00:00",
+   "total_s": 36.53,
+   "steps": {
+    "refresh_marts": 36.53
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 4.9,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "host_after": {
+    "load": 4.6,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:13:56+00:00",
+   "total_s": 36.75,
+   "steps": {
+    "refresh_marts": 36.75
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 4.6,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "host_after": {
+    "load": 3.7,
+    "swap_mb": 1072,
+    "free_gb": 60.5
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 0,
+   "config": "A",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:14:34+00:00",
+   "total_s": 36.58,
+   "steps": {
+    "refresh_marts": 36.58
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.7,
+    "swap_mb": 1072,
+    "free_gb": 60.5
+   },
+   "host_after": {
+    "load": 3.2,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:15:21+00:00",
+   "total_s": 55.63,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 2.76,
+    "reconcile_src_bronze": 1.27,
+    "silver_transform": 19.68,
+    "dq_silver": 5.94,
+    "gold_build": 13.17,
+    "refresh_marts": 5.94,
+    "reconcile_silver_gold": 2.42,
+    "publish_run_report": 4.29
+   },
+   "executors_max": 2,
+   "executors_mean": 1.71,
+   "host_before": {
+    "load": 4.0,
+    "swap_mb": 1072,
+    "free_gb": 60.5
+   },
+   "host_after": {
+    "load": 5.8,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:16:26+00:00",
+   "total_s": 47.84,
+   "steps": {
+    "check_source": 0.18,
+    "extract_to_bronze": 3.15,
+    "reconcile_src_bronze": 1.62,
+    "silver_transform": 14.91,
+    "dq_silver": 4.84,
+    "gold_build": 11.36,
+    "refresh_marts": 5.63,
+    "reconcile_silver_gold": 2.59,
+    "publish_run_report": 3.55
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 5.2,
+    "swap_mb": 1072,
+    "free_gb": 60.6
+   },
+   "host_after": {
+    "load": 4.5,
+    "swap_mb": 1064,
+    "free_gb": 60.5
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:17:23+00:00",
+   "total_s": 48.41,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 3.22,
+    "reconcile_src_bronze": 1.41,
+    "silver_transform": 14.88,
+    "dq_silver": 4.65,
+    "gold_build": 12.85,
+    "refresh_marts": 5.74,
+    "reconcile_silver_gold": 1.94,
+    "publish_run_report": 3.56
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.3,
+    "swap_mb": 1064,
+    "free_gb": 60.5
+   },
+   "host_after": {
+    "load": 4.9,
+    "swap_mb": 1064,
+    "free_gb": 60.5
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 4,
+   "warmup": false,
+   "at": "2026-12-28T13:18:21+00:00",
+   "total_s": 46.44,
+   "steps": {
+    "check_source": 0.14,
+    "extract_to_bronze": 3.07,
+    "reconcile_src_bronze": 1.54,
+    "silver_transform": 15.44,
+    "dq_silver": 4.31,
+    "gold_build": 10.79,
+    "refresh_marts": 5.46,
+    "reconcile_silver_gold": 2.45,
+    "publish_run_report": 3.26
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.7,
+    "swap_mb": 1064,
+    "free_gb": 60.5
+   },
+   "host_after": {
+    "load": 5.3,
+    "swap_mb": 1056,
+    "free_gb": 60.5
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "D",
+   "label": "2019-10-01",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:19:17+00:00",
+   "total_s": 59.97,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 8.78,
+    "reconcile_src_bronze": 1.58,
+    "silver_transform": 26.36,
+    "dq_silver": 3.14,
+    "gold_build": 9.87,
+    "refresh_marts": 4.61,
+    "reconcile_silver_gold": 2.14,
+    "publish_run_report": 3.35
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.8,
+    "swap_mb": 1056,
+    "free_gb": 60.5
+   },
+   "host_after": {
+    "load": 3.8,
+    "swap_mb": 1048,
+    "free_gb": 60.5
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "D",
+   "label": "2019-10-02",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:20:18+00:00",
+   "total_s": 45.17,
+   "steps": {
+    "check_source": 0.17,
+    "extract_to_bronze": 8.96,
+    "reconcile_src_bronze": 1.6,
+    "silver_transform": 10.66,
+    "dq_silver": 3.71,
+    "gold_build": 11.02,
+    "refresh_marts": 4.32,
+    "reconcile_silver_gold": 1.88,
+    "publish_run_report": 2.85
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 3.8,
+    "swap_mb": 1048,
+    "free_gb": 60.5
+   },
+   "host_after": {
+    "load": 4.1,
+    "swap_mb": 1032,
+    "free_gb": 60.5
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "D",
+   "label": "2019-10-03",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:21:05+00:00",
+   "total_s": 46.69,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 9.31,
+    "reconcile_src_bronze": 1.72,
+    "silver_transform": 10.23,
+    "dq_silver": 4.17,
+    "gold_build": 10.05,
+    "refresh_marts": 5.18,
+    "reconcile_silver_gold": 2.17,
+    "publish_run_report": 3.7
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.1,
+    "swap_mb": 1032,
+    "free_gb": 60.5
+   },
+   "host_after": {
+    "load": 4.7,
+    "swap_mb": 1024,
+    "free_gb": 60.5
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "D",
+   "label": "2019-10-04",
+   "rep": 4,
+   "warmup": false,
+   "at": "2026-12-28T13:21:54+00:00",
+   "total_s": 48.96,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 9.15,
+    "reconcile_src_bronze": 2.06,
+    "silver_transform": 9.96,
+    "dq_silver": 3.31,
+    "gold_build": 11.67,
+    "refresh_marts": 5.62,
+    "reconcile_silver_gold": 1.98,
+    "publish_run_report": 5.06
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.4,
+    "swap_mb": 1024,
+    "free_gb": 60.5
+   },
+   "host_after": {
+    "load": 4.5,
+    "swap_mb": 1008,
+    "free_gb": 60.5
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "D",
+   "label": "2019-10-05",
+   "rep": 5,
+   "warmup": false,
+   "at": "2026-12-28T13:22:45+00:00",
+   "total_s": 44.23,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 9.83,
+    "reconcile_src_bronze": 1.39,
+    "silver_transform": 9.33,
+    "dq_silver": 2.9,
+    "gold_build": 9.98,
+    "refresh_marts": 5.66,
+    "reconcile_silver_gold": 2.19,
+    "publish_run_report": 2.8
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.7,
+    "swap_mb": 1008,
+    "free_gb": 60.5
+   },
+   "host_after": {
+    "load": 3.7,
+    "swap_mb": 1008,
+    "free_gb": 60.5
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:24:28+00:00",
+   "total_s": 35.14,
+   "steps": {
+    "refresh_marts": 35.14
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 3.6,
+    "swap_mb": 1008,
+    "free_gb": 60.5
+   },
+   "host_after": {
+    "load": 5.5,
+    "swap_mb": 984,
+    "free_gb": 60.4
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:25:05+00:00",
+   "total_s": 34.75,
+   "steps": {
+    "refresh_marts": 34.75
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 5.5,
+    "swap_mb": 984,
+    "free_gb": 60.4
+   },
+   "host_after": {
+    "load": 6.6,
+    "swap_mb": 968,
+    "free_gb": 60.4
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 1,
+   "config": "B",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:25:41+00:00",
+   "total_s": 29.42,
+   "steps": {
+    "refresh_marts": 29.42
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 6.6,
+    "swap_mb": 968,
+    "free_gb": 60.4
+   },
+   "host_after": {
+    "load": 5.6,
+    "swap_mb": 968,
+    "free_gb": 60.4
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:26:19+00:00",
+   "total_s": 46.84,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 3.01,
+    "reconcile_src_bronze": 1.58,
+    "silver_transform": 14.78,
+    "dq_silver": 4.59,
+    "gold_build": 11.49,
+    "refresh_marts": 5.88,
+    "reconcile_silver_gold": 2.39,
+    "publish_run_report": 2.96
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 5.5,
+    "swap_mb": 968,
+    "free_gb": 60.4
+   },
+   "host_after": {
+    "load": 4.9,
+    "swap_mb": 968,
+    "free_gb": 60.4
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:27:15+00:00",
+   "total_s": 47.45,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 3.7,
+    "reconcile_src_bronze": 1.61,
+    "silver_transform": 15.22,
+    "dq_silver": 4.07,
+    "gold_build": 11.62,
+    "refresh_marts": 5.38,
+    "reconcile_silver_gold": 2.34,
+    "publish_run_report": 3.35
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.6,
+    "swap_mb": 968,
+    "free_gb": 60.4
+   },
+   "host_after": {
+    "load": 4.8,
+    "swap_mb": 960,
+    "free_gb": 60.4
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:28:11+00:00",
+   "total_s": 47.39,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 2.95,
+    "reconcile_src_bronze": 1.44,
+    "silver_transform": 15.33,
+    "dq_silver": 5.1,
+    "gold_build": 11.56,
+    "refresh_marts": 5.79,
+    "reconcile_silver_gold": 2.2,
+    "publish_run_report": 2.87
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.2,
+    "swap_mb": 960,
+    "free_gb": 60.4
+   },
+   "host_after": {
+    "load": 4.2,
+    "swap_mb": 960,
+    "free_gb": 60.4
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 4,
+   "warmup": false,
+   "at": "2026-12-28T13:29:08+00:00",
+   "total_s": 46.21,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 2.79,
+    "reconcile_src_bronze": 1.41,
+    "silver_transform": 14.45,
+    "dq_silver": 4.25,
+    "gold_build": 12.16,
+    "refresh_marts": 6.14,
+    "reconcile_silver_gold": 2.29,
+    "publish_run_report": 2.56
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.3,
+    "swap_mb": 960,
+    "free_gb": 60.4
+   },
+   "host_after": {
+    "load": 4.4,
+    "swap_mb": 960,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "D",
+   "label": "2019-10-01",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:30:03+00:00",
+   "total_s": 65.57,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 9.3,
+    "reconcile_src_bronze": 1.63,
+    "silver_transform": 30.33,
+    "dq_silver": 3.86,
+    "gold_build": 9.63,
+    "refresh_marts": 5.29,
+    "reconcile_silver_gold": 1.86,
+    "publish_run_report": 3.52
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.9,
+    "swap_mb": 960,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 4.3,
+    "swap_mb": 952,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "D",
+   "label": "2019-10-02",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:31:11+00:00",
+   "total_s": 46.03,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 9.14,
+    "reconcile_src_bronze": 1.9,
+    "silver_transform": 11.15,
+    "dq_silver": 3.62,
+    "gold_build": 10.09,
+    "refresh_marts": 5.01,
+    "reconcile_silver_gold": 1.92,
+    "publish_run_report": 3.03
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.1,
+    "swap_mb": 952,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 4.9,
+    "swap_mb": 952,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "D",
+   "label": "2019-10-03",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:31:58+00:00",
+   "total_s": 42.69,
+   "steps": {
+    "check_source": 0.22,
+    "extract_to_bronze": 9.18,
+    "reconcile_src_bronze": 1.51,
+    "silver_transform": 10.14,
+    "dq_silver": 3.34,
+    "gold_build": 8.68,
+    "refresh_marts": 4.5,
+    "reconcile_silver_gold": 1.89,
+    "publish_run_report": 3.23
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.9,
+    "swap_mb": 952,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 5.6,
+    "swap_mb": 952,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "D",
+   "label": "2019-10-04",
+   "rep": 4,
+   "warmup": false,
+   "at": "2026-12-28T13:32:43+00:00",
+   "total_s": 43.67,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 9.26,
+    "reconcile_src_bronze": 1.45,
+    "silver_transform": 9.93,
+    "dq_silver": 3.05,
+    "gold_build": 9.74,
+    "refresh_marts": 5.14,
+    "reconcile_silver_gold": 1.94,
+    "publish_run_report": 3.01
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 5.6,
+    "swap_mb": 952,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 4.5,
+    "swap_mb": 944,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "D",
+   "label": "2019-10-05",
+   "rep": 5,
+   "warmup": false,
+   "at": "2026-12-28T13:33:28+00:00",
+   "total_s": 42.6,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 9.17,
+    "reconcile_src_bronze": 1.4,
+    "silver_transform": 10.06,
+    "dq_silver": 4.1,
+    "gold_build": 8.07,
+    "refresh_marts": 4.81,
+    "reconcile_silver_gold": 1.92,
+    "publish_run_report": 2.9
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.5,
+    "swap_mb": 944,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 3.9,
+    "swap_mb": 944,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:35:05+00:00",
+   "total_s": 32.79,
+   "steps": {
+    "refresh_marts": 32.79
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 4.3,
+    "swap_mb": 944,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 5.8,
+    "swap_mb": 944,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:35:39+00:00",
+   "total_s": 29.94,
+   "steps": {
+    "refresh_marts": 29.94
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 6.2,
+    "swap_mb": 944,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 5.6,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 2,
+   "config": "B",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:36:11+00:00",
+   "total_s": 30.12,
+   "steps": {
+    "refresh_marts": 30.12
+   },
+   "executors_max": 2,
+   "executors_mean": 2,
+   "host_before": {
+    "load": 5.6,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 5.5,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:36:50+00:00",
+   "total_s": 44.51,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 2.88,
+    "reconcile_src_bronze": 1.34,
+    "silver_transform": 14.18,
+    "dq_silver": 4.64,
+    "gold_build": 10.92,
+    "refresh_marts": 4.81,
+    "reconcile_silver_gold": 2.28,
+    "publish_run_report": 3.3
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 4.8,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 3.9,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:37:44+00:00",
+   "total_s": 44.08,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 2.59,
+    "reconcile_src_bronze": 2.06,
+    "silver_transform": 13.73,
+    "dq_silver": 4.09,
+    "gold_build": 10.22,
+    "refresh_marts": 4.95,
+    "reconcile_silver_gold": 2.25,
+    "publish_run_report": 4.05
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 4.2,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 5.0,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:38:36+00:00",
+   "total_s": 42.78,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 3.04,
+    "reconcile_src_bronze": 1.49,
+    "silver_transform": 13.87,
+    "dq_silver": 3.95,
+    "gold_build": 9.97,
+    "refresh_marts": 4.67,
+    "reconcile_silver_gold": 1.76,
+    "publish_run_report": 3.87
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 4.8,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 4.6,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "M",
+   "label": "2019-10",
+   "rep": 4,
+   "warmup": false,
+   "at": "2026-12-28T13:39:27+00:00",
+   "total_s": 41.82,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 2.49,
+    "reconcile_src_bronze": 1.48,
+    "silver_transform": 13.11,
+    "dq_silver": 3.88,
+    "gold_build": 10.46,
+    "refresh_marts": 4.87,
+    "reconcile_silver_gold": 2.28,
+    "publish_run_report": 3.09
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.9,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 3.0,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "D",
+   "label": "2019-10-01",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:40:18+00:00",
+   "total_s": 57.71,
+   "steps": {
+    "check_source": 0.15,
+    "extract_to_bronze": 8.59,
+    "reconcile_src_bronze": 1.5,
+    "silver_transform": 26.95,
+    "dq_silver": 3.42,
+    "gold_build": 8.39,
+    "refresh_marts": 4.05,
+    "reconcile_silver_gold": 1.87,
+    "publish_run_report": 2.78
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 2.6,
+    "swap_mb": 936,
+    "free_gb": 60.3
+   },
+   "host_after": {
+    "load": 3.6,
+    "swap_mb": 936,
+    "free_gb": 60.2
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "D",
+   "label": "2019-10-02",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:41:18+00:00",
+   "total_s": 41.24,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 9.1,
+    "reconcile_src_bronze": 1.49,
+    "silver_transform": 8.76,
+    "dq_silver": 3.58,
+    "gold_build": 8.41,
+    "refresh_marts": 4.26,
+    "reconcile_silver_gold": 2.1,
+    "publish_run_report": 3.38
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.6,
+    "swap_mb": 936,
+    "free_gb": 60.2
+   },
+   "host_after": {
+    "load": 3.8,
+    "swap_mb": 936,
+    "free_gb": 60.2
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "D",
+   "label": "2019-10-03",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:42:01+00:00",
+   "total_s": 45.52,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 9.41,
+    "reconcile_src_bronze": 1.59,
+    "silver_transform": 9.33,
+    "dq_silver": 3.22,
+    "gold_build": 11.5,
+    "refresh_marts": 4.69,
+    "reconcile_silver_gold": 2.47,
+    "publish_run_report": 3.16
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.8,
+    "swap_mb": 928,
+    "free_gb": 60.2
+   },
+   "host_after": {
+    "load": 4.9,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "D",
+   "label": "2019-10-04",
+   "rep": 4,
+   "warmup": false,
+   "at": "2026-12-28T13:42:48+00:00",
+   "total_s": 43.13,
+   "steps": {
+    "check_source": 0.19,
+    "extract_to_bronze": 9.0,
+    "reconcile_src_bronze": 1.93,
+    "silver_transform": 9.29,
+    "dq_silver": 4.02,
+    "gold_build": 8.79,
+    "refresh_marts": 4.29,
+    "reconcile_silver_gold": 2.22,
+    "publish_run_report": 3.4
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 4.9,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "host_after": {
+    "load": 5.1,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "D",
+   "label": "2019-10-05",
+   "rep": 5,
+   "warmup": false,
+   "at": "2026-12-28T13:43:33+00:00",
+   "total_s": 40.96,
+   "steps": {
+    "check_source": 0.16,
+    "extract_to_bronze": 9.46,
+    "reconcile_src_bronze": 1.46,
+    "silver_transform": 8.26,
+    "dq_silver": 2.55,
+    "gold_build": 9.05,
+    "refresh_marts": 4.71,
+    "reconcile_silver_gold": 2.09,
+    "publish_run_report": 3.21
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 5.1,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "host_after": {
+    "load": 4.5,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 1,
+   "warmup": true,
+   "at": "2026-12-28T13:45:11+00:00",
+   "total_s": 39.14,
+   "steps": {
+    "refresh_marts": 39.14
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.7,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "host_after": {
+    "load": 3.4,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 2,
+   "warmup": false,
+   "at": "2026-12-28T13:45:52+00:00",
+   "total_s": 38.78,
+   "steps": {
+    "refresh_marts": 38.78
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.4,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "host_after": {
+    "load": 3.8,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  },
+  {
+   "block": 3,
+   "config": "A",
+   "kind": "G",
+   "label": "118 tháng",
+   "rep": 3,
+   "warmup": false,
+   "at": "2026-12-28T13:46:32+00:00",
+   "total_s": 37.61,
+   "steps": {
+    "refresh_marts": 37.61
+   },
+   "executors_max": 1,
+   "executors_mean": 1,
+   "host_before": {
+    "load": 3.8,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "host_after": {
+    "load": 3.8,
+    "swap_mb": 920,
+    "free_gb": 60.2
+   },
+   "containers": {
+    "spark-worker-1": [
+     false,
+     0
+    ],
+    "spark-worker-2": [
+     false,
+     0
+    ],
+    "spark-connect": [
+     false,
+     0
+    ]
+   },
+   "same_result": true
+  }
+ ],
+ "discarded": [],
+ "failures": [],
+ "finished_at": "2026-12-28T13:47:12+00:00"
+}

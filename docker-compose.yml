@@ -90,7 +90,8 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
-    mem_limit: 512m
+    # Tiến trình cần khoảng 400 MB lúc cao nhất, phần còn lại là bộ đệm file
+    mem_limit: 768m
     restart: unless-stopped
     networks:
       - lakehouse
@@ -255,7 +256,8 @@ services:
     depends_on:
       lakekeeper-bootstrap:
         condition: service_completed_successfully
-    mem_limit: 2g
+    # Heap bằng 80% giới hạn (jvm.config của image), phần còn lại cho metaspace, code cache, bộ đệm mạng
+    mem_limit: 2560m
     restart: unless-stopped
     networks:
       - lakehouse
@@ -311,8 +313,9 @@ services:
     # Worker tự đăng ký lại khi master lên sau
     depends_on:
       - spark-master
-    # Executor 1g + overhead 384m + daemon worker 256m + tiến trình Python của UDF
-    mem_limit: 2g
+    # Executor 1g + overhead 384m + daemon worker 256m + tiến trình Python của UDF: đo được 2,0 GB ở đêm 500.000
+    # giao dịch (docs/week11.md), để dư khoảng 20%
+    mem_limit: 2560m
 
   spark-worker-2:
     <<: *spark-worker
@@ -341,7 +344,7 @@ services:
       start_period: 20s
     depends_on:
       - spark-master
-    mem_limit: 1536m
+    mem_limit: 2g
 
   # ---------------------------------------------------------------- Điều phối
   airflow-init:

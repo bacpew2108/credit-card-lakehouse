@@ -33,14 +33,14 @@ def test_dq_summary_counts_latest_status_and_lists_non_pass_rules():
     assert run_report.dq_summary([]) == (0, 0, 0, None)
 
 
-def test_run_months_from_dag_params():
+def test_run_batches_from_dag_params():
     start = datetime(2019, 3, 1, tzinfo=timezone.utc)
-    assert alerts.run_months({"month": None, "force": False}, start) == ["2019-03"]             # dag_monthly theo lịch
-    assert alerts.run_months({"month": "2019-08"}, start) == ["2019-08"]                        # chạy lại một tháng
-    assert alerts.run_months({"start_month": "2018-11", "end_month": "2019-01", "clean": True}, start) == \
+    assert alerts.run_batches({"month": None, "force": False}, start) == ["2019-03"]             # dag_monthly theo lịch
+    assert alerts.run_batches({"month": "2019-08"}, start) == ["2019-08"]                        # chạy lại một tháng
+    assert alerts.run_batches({"start_month": "2018-11", "end_month": "2019-01", "clean": True}, start) == \
         ["2018-11", "2018-12", "2019-01"]                                                       # dag_rebuild
-    assert alerts.run_months({"force": True}, start) == []                                      # dag_reference
-    assert alerts.run_months({"retain_days": 7}) == []                                          # dag_maintenance
+    assert alerts.run_batches({"force": True}, start) == []                                      # dag_reference
+    assert alerts.run_batches({"retain_days": 7}) == []                                          # dag_maintenance
 
 
 def test_alert_text_and_telegram_is_off_without_config(monkeypatch):

@@ -1,14 +1,18 @@
 """Bảo trì bảng Iceberg (mục 8 và 11.1 Design Doc): mỗi lệnh chạy một thủ tục trên mọi bảng của bốn tầng.
 
-    python iceberg_maintenance.py rewrite_data_files
+    python iceberg_maintenance.py set_properties
+    python iceberg_maintenance.py rewrite_data_files [--rewrite-all]
     python iceberg_maintenance.py rewrite_manifests
     python iceberg_maintenance.py expire_snapshots [--retain-days 7] [--retain-last 3]
     python iceberg_maintenance.py remove_orphan_files [--orphan-days 3]
     python iceberg_maintenance.py all [--table ops.pipeline.dq_results]
 
+- set_properties: đặt thuộc tính lưu trữ chung (lakehouse.STORAGE_PROPS: ZSTD, số metadata.json giữ lại) cho bảng
+  nào chưa có. Chỉ file ghi từ đó về sau dùng kiểu nén mới.
 - rewrite_data_files: gộp file nhỏ (binpack) trong từng partition. Bảng chỉ ghi thêm như dq_results,
   ingestion_log sinh một file mỗi lần ghi; bảng partition theo tháng thường chỉ có một file mỗi
-  partition nên không có gì để gộp.
+  partition nên không có gì để gộp. --rewrite-all ghi lại cả file đã đủ lớn, dùng một lần sau khi đổi kiểu nén;
+  file cũ chỉ mất khi expire_snapshots xóa snapshot cũ, nên dung lượng tăng tạm thời.
 - rewrite_manifests: gộp manifest (mỗi commit thêm một manifest).
 - expire_snapshots: xóa snapshot cũ hơn --retain-days ngày, luôn giữ --retain-last snapshot gần nhất,
   rồi xóa file dữ liệu và manifest không còn snapshot nào dùng. Sau bước này không time travel về
@@ -41,8 +45,17 @@ def cutoff(days, now=None):
     return f"TIMESTAMP '{t:%Y-%m-%d %H:%M:%S}'"
 
 
+def set_properties(spark, table, args):
+    have = {r[0]: r[1] for r in spark.sql(f"SHOW TBLPROPERTIES {table}").collect()}
+    todo = {k: v for k, v in lh.STORAGE_PROPS.items() if have.get(k) != v}
+    if todo:
+        spark.sql(f"ALTER TABLE {table} SET TBLPROPERTIES ({', '.join(f"'{k}' = '{v}'" for k, v in todo.items())})")
+        return f"đặt {len(todo)} thuộc tính"
+
+
 def rewrite_data_files(spark, table, args):
-    r = call(spark, table, "rewrite_data_files")[0]
+    extra = {"options": "map('rewrite-all', 'true')"} if getattr(args, "rewrite_all", False) else {}
+    r = call(spark, table, "rewrite_data_files", **extra)[0]
     if r.rewritten_data_files_count:
         return (f"gộp {r.rewritten_data_files_count} file thành {r.added_data_files_count} "
                 f"({r.rewritten_bytes_count / 2**20:.1f} MiB)")
@@ -76,6 +89,7 @@ def remove_orphan_files(spark, table, args):
 
 # Theo thứ tự chạy của dag_maintenance và của lệnh all
 RUN = {
+    "set_properties": set_properties,
     "rewrite_data_files": rewrite_data_files,
     "rewrite_manifests": rewrite_manifests,
     "expire_snapshots": expire_snapshots,
@@ -106,6 +120,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=ACTIONS + ("all",))
     ap.add_argument("--table", action="append", help="chỉ bảo trì bảng này (lặp lại được); mặc định mọi bảng")
+    ap.add_argument("--rewrite-all", action="store_true",
+                    help="rewrite_data_files: ghi lại mọi file, kể cả file không cần gộp (sau khi đổi kiểu nén)")
     ap.add_argument("--retain-days", type=float, default=7,
                     help="expire_snapshots: xóa snapshot cũ hơn số ngày này (mặc định %(default)s)")
     ap.add_argument("--retain-last", type=int, default=3,

@@ -15,6 +15,8 @@ theo khóa, chỉ các dòng thay đổi, nên chạy lại khi Silver không đ
 import argparse
 import sys
 import time
+from functools import reduce
+from operator import and_
 
 from pyspark.sql import functions as F
 
@@ -49,17 +51,31 @@ DIMS = {
 REFERENCE_DIMS = ("customer", "card", "mcc", "date")
 
 
-def write_dim(spark, name, src, batch_id, keep_existing=False):
+def write_dim(spark, name, src, batch_id, keep_existing=False, only_new=False):
     """Đồng bộ một dimension với src (các cột nghiệp vụ, chưa có khóa).
 
     keep_existing: src chỉ gồm các khóa tự nhiên của một phần dữ liệu (vài tháng giao dịch), các
     dòng đã có mà không nằm trong src được giữ nguyên. Không có thì dim trùng src (SCD loại 1).
+    only_new (chạy theo ngày): chỉ ghi các dòng của src chưa có trong dim hoặc có cột nghiệp vụ khác dim; không có dòng
+    nào như vậy thì bỏ qua. Dòng của dim không còn trong src được giữ lại tới lần dựng đầy đủ kế tiếp.
     """
     t0 = time.time()
     key, nk, ddl = DIMS[name]
     table = h.GOLD_DIMS[name]
     lh.ensure_silver_table(spark, table, ddl)
     current = spark.table(table)
+    if only_new and current.limit(1).count():
+        old = current.where(F.col(key) > 0).select(*[F.col(c).alias(f"_k_{c}") for c in src.columns])
+        same = reduce(and_, [F.col(c).eqNullSafe(F.col(f"_k_{c}")) for c in src.columns])
+        delta = src.join(F.broadcast(old), same, "left_anti").persist()
+        counts = {"I": 0, "U": 0}
+        if n := delta.count():
+            keyed = gt.assign_keys(delta, current, key, nk).withColumn("_batch_id", F.lit(batch_id)).persist()
+            counts = lh.merge_changes(spark, keyed, table, key, [c for c in src.columns], keys=keyed.select(key))
+            keyed.unpersist()
+        delta.unpersist()
+        print(f"[gold] {table}: {n} dòng khác dim hiện có; thêm {counts['I']}, sửa {counts['U']}; {time.time() - t0:.1f}s")
+        return
     keyed = src if nk == [key] else gt.assign_keys(src, current, key, nk)
     if keep_existing:
         kept = (current.where(F.col(key) > 0).join(keyed.select(key), key, "left_anti")
@@ -80,19 +96,18 @@ def run_reference(spark):
     write_dim(spark, "date", gt.dim_date(spark), "calendar")
 
 
-def run_transactions(spark, months=None):
-    """dim_merchant, và vị trí, tổ hợp giao dịch mới của các tháng (None: toàn bộ Silver)."""
+def run_transactions(spark, batches=None, only_new=False):
+    """dim_merchant, và vị trí, tổ hợp giao dịch mới của các batch (tháng hoặc ngày; None: toàn bộ Silver)."""
     txn = spark.table(h.SILVER_TXN)
-    if months:
-        ts = F.col("transaction_ts")
-        start, end = h.month_bounds(months[0])[0], h.month_bounds(months[-1])[1]
-        txn = txn.where((ts >= F.lit(start).cast("timestamp_ntz")) & (ts < F.lit(end).cast("timestamp_ntz")))
-        batch_id = months[-1]
+    if batches:
+        txn = txn.where(h.ts_filter(batches))
+        batch_id = h.months_of(batches)[-1]
     else:
         batch_id = txn.agg(F.max("_batch_id")).first()[0]
-    write_dim(spark, "merchant", gt.dim_merchant(spark.table(h.SILVER_MERCHANTS)), batch_id)
-    write_dim(spark, "location", gt.locations(txn), batch_id, keep_existing=True)
-    write_dim(spark, "txn_profile", gt.txn_profiles(txn), batch_id, keep_existing=True)
+    # Ba bảng độc lập, mỗi bảng là vài truy vấn nhỏ nối tiếp nhau: dựng cùng lúc
+    work = (("merchant", gt.dim_merchant(spark.table(h.SILVER_MERCHANTS)), False),
+            ("location", gt.locations(txn), True), ("txn_profile", gt.txn_profiles(txn), True))
+    h.run_parallel(lambda w: write_dim(spark, w[0], w[1], batch_id, keep_existing=w[2], only_new=only_new), work, len(work))
 
 
 def main():
