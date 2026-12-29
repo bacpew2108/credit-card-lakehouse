@@ -19,13 +19,13 @@ Toàn bộ hệ thống được đo ở quy mô gốc (×1) và quy mô ×5, m�
 | **Xử lý 1 tháng:** Trino | 1,7 s | 4,8 s |
 | – Spark, executor sẵn | 4,2 s | 7,0 s |
 | **Tải dashboard** (nhanh nhất – chậm nhất trong D1–D4) | 1,2–2,4 s | 2,8–4,4 s |
-| **Nạp 12 tháng trong một lần chạy** (2 worker) | 92 s | 234 s |
-| **Nạp 5 ngày trong một lần chạy** (2 worker) | 47 s | 53 s |
+| **Nạp 12 tháng trong một lần chạy** (2 worker) | 63 s | 154 s |
+| **Nạp 5 ngày trong một lần chạy** (2 worker) | 35 s | 41 s |
 
 - Fact partition theo tháng là lựa chọn đúng, và dữ liệu càng lớn càng rõ: lọc 1 tháng nhanh hơn không partition 3,4 lần ở ×1, 6,1 lần ở ×5. Khi quét toàn bảng thì hai cách lệch nhau dưới 1,5 lần, tức trong mức nhiễu.
 - Mart partition theo năm nhanh hơn theo tháng 1,6 lần ở ×1, 1,7 lần ở ×5.
 - Trino nhanh hơn Spark 2,4 lần ở ×1, nhưng chỉ còn 1,5 lần ở ×5.
-- Gom nhiều tháng, nhiều ngày vào một lượt xử lý nhanh hơn làm lần lượt 1,8–2,7 lần với 12 tháng và 5–6 lần với 5 ngày. Worker thứ hai chỉ giúp rõ khi dựng lại mart của cả 118 tháng ở ×5 (1,5 lần).
+- Gom nhiều tháng, nhiều ngày vào một lượt xử lý nhanh hơn làm lần lượt 4,3–8,2 lần với 12 tháng và 4,9–5,6 lần với 5 ngày. Worker thứ hai nhanh hơn ở mọi công việc nhưng chỉ 1,1–1,4 lần, cao nhất khi dựng lại mart của cả 118 tháng ở ×5 (1,4 lần), đều dưới ngưỡng nhiễu 1,5 lần.
 - Cả 4 dashboard có trung vị dưới 5 giây ở hai quy mô. D2 ở ×5 gần ngưỡng nhất (4,35 s).
 - Bảng sắp xếp theo thời gian (C5) nhỏ hơn 15–17% nhưng không nhanh hơn, và ở ×5 chậm gấp đôi ở truy vấn phân khúc khách hàng.
 
@@ -235,12 +235,12 @@ Benchmark đọc bằng Trino user `engineer` và cần stack đang chạy, Gold
 
 | Cấu hình | Bảng | File ×1 | Dung lượng ×1 | File ×5 | Dung lượng ×5 |
 |---|---|---:|---:|---:|---:|
-| C1 Bronze, mọi cột là chuỗi, partition theo `_batch_id` | `bronze.card.transactions_raw` | 118 | 210 MiB | 118 | 872 MiB |
-| C2 fact không partition | `ops.bench.fact_nopart` | 2 | 197 MiB | 10 | 1,1 GiB |
+| C1 Bronze, mọi cột là chuỗi, partition theo `_batch_id` | `bronze.card.transactions_raw` | 118 | 190 MiB | 118 | 799 MiB |
+| C2 fact không partition | `ops.bench.fact_nopart` | 3 | 198 MiB | 15 | 1,1 GiB |
 | C3 fact partition theo tháng | `ops.bench.fact_month` | 118 | 201 MiB | 118 | 1,0 GiB |
 | C4 fact partition theo năm | `ops.bench.fact_year` | 10 | 200 MiB | 20 | 1,0 GiB |
 | C5 như C3, `sorted_by transaction_ts`, rồi `optimize` | `ops.bench.fact_month_sorted` | 118 | 171 MiB | 118 | 873 MiB |
-| C6 6 mart (partition theo năm) | `gold.card.mart_*` | 60 | 5 MiB | 60 | 23 MiB |
+| C6 6 mart (partition theo năm) | `gold.card.mart_*` | 60 | 5 MiB | 60 | 22 MiB |
 
 Giới hạn bộ nhớ 500 MB mỗi node của Trino quyết định cách tạo bảng:
 - Trino không ghi được cả 118 partition trong một câu, vì mỗi partition giữ một writer mở. C3, C4, C5 được tạo rỗng rồi nạp từng năm.
