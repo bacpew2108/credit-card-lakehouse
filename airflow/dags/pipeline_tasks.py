@@ -2,7 +2,8 @@
 Silver đến báo cáo lần chạy.
 
 dag_monthly gọi các job với một tháng (--month M), dag_rebuild với một khoảng tháng (--from A
---to B); các bước từ Silver trở đi giống nhau nên được dựng ở đây.
+--to B), dag_daily với một ngày (--day D --lookback N); các bước từ Silver trở đi giống nhau nên được
+dựng ở đây.
 """
 
 from datetime import timedelta
@@ -61,6 +62,7 @@ DEFAULT_ARGS = {
 }
 BLOCK_RATIO = "--block-ratio {{ params.block_ratio }}"
 MONTH_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
+DAY_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$"
 
 
 def block_ratio_param():
@@ -70,7 +72,7 @@ def block_ratio_param():
 
 def transform_tasks(scope):
     """silver_transform → dq_silver → gold_build → refresh_marts → reconcile_silver_gold cho phạm vi
-    scope ('--month M' hoặc '--from A --to B'). Gọi trong khối `with DAG`; trả về danh sách task đã nối."""
+    scope ('--month M', '--from A --to B' hoặc '--day D --lookback N'). Gọi trong khối `with DAG`; trả về danh sách task đã nối."""
     tasks = [
         JobOperator(task_id="silver_transform",
                     bash_command=f"{JOB}/transform/silver_transactions.py {scope} {BLOCK_RATIO}"),

@@ -1,0 +1,374 @@
+{
+ "started_at": "2026-12-16T18:30:57+00:00",
+ "checks": [
+  [
+   2,
+   "Gỡ 2019-10: không tầng nào còn giao dịch của tháng",
+   true,
+   "9s"
+  ],
+  [
+   1,
+   "Ngày 01: nguồn = Bronze = Silver + cách ly = fact",
+   true,
+   "nguồn 3363, Bronze 3363, cách ly 0, Silver 3363, fact 3363"
+  ],
+  [
+   4,
+   "Ngày 05 thiếu 5 giao dịch khi chạy, các đêm sau tự bổ sung tới fact",
+   true,
+   "fact 3857 → 3862, nguồn 3862"
+  ],
+  [
+   6,
+   "Ngày 12 chưa có ở nguồn: DAG chờ, không ghi gì, không chạy vượt sang ngày sau",
+   true,
+   "sensor up_for_reschedule, 0 dòng được ghi"
+  ],
+  [
+   6,
+   "Nguồn có dữ liệu thì tự chạy tiếp",
+   true,
+   "fact 3906 dòng"
+  ],
+  [
+   5,
+   "Ngày 16 bị kill driver Spark: task tự thử lại, dữ liệu đủ và không nhân đôi",
+   true,
+   "thử lại {'silver_transform': 2}, fact 3496/3496 dòng"
+  ],
+  [
+   5,
+   "Dừng DAG sau ngày 18 rồi bật lại: các ngày chạy bù đúng thứ tự, không sót",
+   true,
+   "20 ngày liền nhau"
+  ],
+  [
+   4,
+   "3 giao dịch ngày 08 đến muộn 12 ngày: đêm kế tiếp tự bổ sung tới fact",
+   true,
+   "fact 3478/3478"
+  ],
+  [
+   7,
+   "Ngày 22 có 10 amount hỏng: chỉ 10 bản ghi đó bị cách ly, phần còn lại vào fact",
+   true,
+   "cách ly 10, fact 3477/3487"
+  ],
+  [
+   7,
+   "Nguồn sửa xong, các đêm sau tự đưa 10 bản ghi ra khỏi vùng cách ly",
+   true,
+   "cách ly 0, fact 3487/3487"
+  ],
+  [
+   7,
+   "Ngày 25 có 60 giao dịch kênh lạ (> 1%): BLOCK ở dq_silver, Gold không được dựng",
+   true,
+   "2019-10-25 R07 BLOCK 66/3862 (kênh lạ: 60; Online nhưng merchant_city khác ONLINE: 0; không phải Online nhưng ; không thử lại (1 lần)"
+  ],
+  [
+   7,
+   "Nguồn sửa xong, chạy lại: ngày 25 vào đủ",
+   true,
+   "fact 3862/3862; các lần phải chạy lại: 2019-10-25"
+  ],
+  [
+   4,
+   "3 giao dịch ngày 10 bị xóa ở nguồn sau khi nạp: chốt tháng BLOCK và chỉ đúng ngày",
+   true,
+   "nguồn 117371 ≠ bronze 117374, 31 ngày; lệch ở 2019-10-10 (nguồn 3884, bronze 3887)"
+  ],
+  [
+   4,
+   "Chạy lại ngày 10 rồi chốt tháng: PASS, 3 giao dịch biến mất ở mọi tầng",
+   true,
+   "fact 3884/3884"
+  ],
+  [
+   4,
+   "Nguồn có lại 3 giao dịch đó: chạy ngày 31 tự nạp lại ngày 10",
+   true,
+   "fact 3887/3887"
+  ],
+  [
+   2,
+   "Sau 31 ngày: số dòng và checksum mọi tầng trùng với nạp nguyên tháng",
+   true,
+   "9/9 bảng"
+  ],
+  [
+   2,
+   "R11 của tháng: Silver = fact = mart",
+   true,
+   "silver 117374 dòng, 4990303.88; fact 117374 dòng, 4990303.88; mart 117374 dòng, 4990303.88"
+  ],
+  [
+   2,
+   "Nguồn trở lại nguyên vẹn sau kịch bản",
+   true,
+   "117374 giao dịch"
+  ],
+  [
+   3,
+   "Chạy lại ngày 15: checksum mọi tầng không đổi",
+   true,
+   "9/9 bảng"
+  ],
+  [
+   8,
+   "dag_maintenance gộp file nhỏ của Silver, dữ liệu không đổi",
+   true,
+   "Bronze 2019-10 31 → 31 file; Silver 2019-10 35 → 1 file; fact 2019-10 31 → 1 file; ops dq_results 128 → 2 file"
+  ]
+ ],
+ "baseline": {
+  "bronze.card.transactions_raw": [
+   117374,
+   "F22DF714691B1EB9"
+  ],
+  "silver.card.transactions": [
+   117374,
+   "22A688B9251C9327"
+  ],
+  "gold.card.fact_transaction": [
+   117374,
+   "537700BE94B51AF2"
+  ],
+  "gold.card.mart_monthly_kpi": [
+   1,
+   "F41EE0DC9E558212"
+  ],
+  "gold.card.mart_mcc_monthly": [
+   107,
+   "7896EE767DB61637"
+  ],
+  "gold.card.mart_geo_monthly": [
+   71,
+   "43BF8C2CF693D887"
+  ],
+  "gold.card.mart_error_monthly": [
+   13,
+   "6C2889F4F6B43AD5"
+  ],
+  "gold.card.mart_customer_segment_monthly": [
+   124,
+   "2993C0267E8FADD3"
+  ],
+  "gold.card.mart_card_monthly": [
+   3372,
+   "5BB1608C4929EF86"
+  ]
+ },
+ "source": [
+  "117374",
+  "-116593297888777067314"
+ ],
+ "monthly_seconds": 84.212517,
+ "drop_seconds": 9,
+ "paused_at": "2019-10-18",
+ "blocked": {
+  "fact_day": 0,
+  "month_before": [
+   90797,
+   "3872727.01"
+  ]
+ },
+ "daily": {
+  "bronze.card.transactions_raw": [
+   117374,
+   "F22DF714691B1EB9"
+  ],
+  "silver.card.transactions": [
+   117374,
+   "22A688B9251C9327"
+  ],
+  "gold.card.fact_transaction": [
+   117374,
+   "537700BE94B51AF2"
+  ],
+  "gold.card.mart_monthly_kpi": [
+   1,
+   "F41EE0DC9E558212"
+  ],
+  "gold.card.mart_mcc_monthly": [
+   107,
+   "7896EE767DB61637"
+  ],
+  "gold.card.mart_geo_monthly": [
+   71,
+   "43BF8C2CF693D887"
+  ],
+  "gold.card.mart_error_monthly": [
+   13,
+   "6C2889F4F6B43AD5"
+  ],
+  "gold.card.mart_customer_segment_monthly": [
+   124,
+   "2993C0267E8FADD3"
+  ],
+  "gold.card.mart_card_monthly": [
+   3372,
+   "5BB1608C4929EF86"
+  ]
+ },
+ "files_before": {
+  "Bronze 2019-10": {
+   "files": 31,
+   "kib": 2554,
+   "ms": 140
+  },
+  "Silver 2019-10": {
+   "files": 35,
+   "kib": 2678,
+   "ms": 133
+  },
+  "fact 2019-10": {
+   "files": 31,
+   "kib": 2250,
+   "ms": 102
+  },
+  "ops dq_results": {
+   "files": 128,
+   "kib": 447,
+   "ms": 169
+  }
+ },
+ "files_after": {
+  "Bronze 2019-10": {
+   "files": 31,
+   "kib": 2554,
+   "ms": 87
+  },
+  "Silver 2019-10": {
+   "files": 1,
+   "kib": 1900,
+   "ms": 94
+  },
+  "fact 2019-10": {
+   "files": 1,
+   "kib": 1737,
+   "ms": 92
+  },
+  "ops dq_results": {
+   "files": 2,
+   "kib": 38,
+   "ms": 91
+  }
+ },
+ "maintenance_seconds": 325,
+ "nights": [
+  [
+   "2019-10-01",
+   105.3
+  ],
+  [
+   "2019-10-02",
+   86.0
+  ],
+  [
+   "2019-10-03",
+   88.3
+  ],
+  [
+   "2019-10-04",
+   79.9
+  ],
+  [
+   "2019-10-05",
+   88.4
+  ],
+  [
+   "2019-10-06",
+   110.6
+  ],
+  [
+   "2019-10-07",
+   80.4
+  ],
+  [
+   "2019-10-08",
+   86.0
+  ],
+  [
+   "2019-10-09",
+   80.7
+  ],
+  [
+   "2019-10-10",
+   75.6
+  ],
+  [
+   "2019-10-11",
+   75.6
+  ],
+  [
+   "2019-10-13",
+   91.8
+  ],
+  [
+   "2019-10-14",
+   92.9
+  ],
+  [
+   "2019-10-15",
+   90.2
+  ],
+  [
+   "2019-10-17",
+   101.5
+  ],
+  [
+   "2019-10-20",
+   98.5
+  ],
+  [
+   "2019-10-21",
+   109.0
+  ],
+  [
+   "2019-10-22",
+   93.6
+  ],
+  [
+   "2019-10-23",
+   107.4
+  ],
+  [
+   "2019-10-24",
+   89.7
+  ],
+  [
+   "2019-10-26",
+   112.0
+  ],
+  [
+   "2019-10-27",
+   86.9
+  ],
+  [
+   "2019-10-28",
+   85.9
+  ],
+  [
+   "2019-10-29",
+   90.0
+  ],
+  [
+   "2019-10-30",
+   85.6
+  ]
+ ],
+ "task_seconds": {
+  "reconcile_src_bronze": 3.2,
+  "silver_transform": 21.5,
+  "dq_silver": 7.4,
+  "gold_build": 20.5,
+  "refresh_marts": 12.6,
+  "reconcile_silver_gold": 4.9,
+  "extract_to_bronze": 4.6,
+  "publish_run_report": 6.9,
+  "check_source_day": 0.8
+ },
+ "finished_at": "2026-12-16T19:43:39+00:00"
+}

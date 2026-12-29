@@ -1,0 +1,436 @@
+{
+ "started_at": "2026-12-16T18:17:41+00:00",
+ "checks": [
+  [
+   "2019-11-01, 10,000 giao dịch: CSV = Bronze = Silver = fact, tổng tiền khớp",
+   true,
+   "Bronze 10,000, cách ly 0, Silver 10,000, fact 10,000; tổng tiền 430626.54"
+  ],
+  [
+   "2019-11-01: chỉ xử lý ngày mới, không nạp lại ngày cũ không đổi",
+   true,
+   "nạp 10,000 giao dịch"
+  ],
+  [
+   "2019-11-02, 50,000 giao dịch: CSV = Bronze = Silver = fact, tổng tiền khớp",
+   true,
+   "Bronze 50,000, cách ly 0, Silver 50,000, fact 50,000; tổng tiền 2116063.37"
+  ],
+  [
+   "2019-11-02: chỉ xử lý ngày mới, không nạp lại ngày cũ không đổi",
+   true,
+   "nạp 50,000 giao dịch"
+  ],
+  [
+   "2019-11-03, 100,000 giao dịch: CSV = Bronze = Silver = fact, tổng tiền khớp",
+   true,
+   "Bronze 100,000, cách ly 0, Silver 100,000, fact 100,000; tổng tiền 4251489.84"
+  ],
+  [
+   "2019-11-03: chỉ xử lý ngày mới, không nạp lại ngày cũ không đổi",
+   true,
+   "nạp 100,000 giao dịch"
+  ],
+  [
+   "2019-11-04, 150,000 giao dịch: CSV = Bronze = Silver = fact, tổng tiền khớp",
+   true,
+   "Bronze 150,000, cách ly 0, Silver 150,000, fact 150,000; tổng tiền 6399849.23"
+  ],
+  [
+   "2019-11-04: chỉ xử lý ngày mới, không nạp lại ngày cũ không đổi",
+   true,
+   "nạp 150,000 giao dịch"
+  ],
+  [
+   "2019-11-05, 200,000 giao dịch: CSV = Bronze = Silver = fact, tổng tiền khớp",
+   true,
+   "Bronze 200,000, cách ly 0, Silver 200,000, fact 200,000; tổng tiền 8510493.87"
+  ],
+  [
+   "2019-11-05: chỉ xử lý ngày mới, không nạp lại ngày cũ không đổi",
+   true,
+   "nạp 200,000 giao dịch"
+  ],
+  [
+   "2019-11-06, 500,000 giao dịch: CSV = Bronze = Silver = fact, tổng tiền khớp",
+   true,
+   "Bronze 500,000, cách ly 0, Silver 500,000, fact 500,000; tổng tiền 21354490.98"
+  ],
+  [
+   "2019-11-06: chỉ xử lý ngày mới, không nạp lại ngày cũ không đổi",
+   true,
+   "nạp 500,000 giao dịch"
+  ],
+  [
+   "Sau 6 đêm, mọi ngày vẫn khớp CSV",
+   true,
+   "fact: 10,000, 50,000, 100,000, 150,000, 200,000, 500,000"
+  ],
+  [
+   "R11 của 2019-11: Silver = fact = mart",
+   true,
+   "silver 1010000 dòng, 43063013.83; fact 1010000 dòng, 43063013.83; mart 1010000 dòng, 43063013.83"
+  ],
+  [
+   "Dữ liệu cũ không đổi",
+   true,
+   "fact tới 2019-10: 13,305,915 dòng; checksum 2019-10 trùng ở 9 bảng"
+  ],
+  [
+   "Chạy lại riêng 2019-11-06 (lookback 1): dữ liệu không đổi",
+   true,
+   "checksum 2019-11 trùng ở 9 bảng, 96.9s"
+  ]
+ ],
+ "nights": [
+  {
+   "day": "2019-11-01",
+   "state": "success",
+   "seconds": 80.8,
+   "window": 10000,
+   "processed": 10000,
+   "tasks": {
+    "check_source_day": 0.9,
+    "extract_to_bronze": 11.5,
+    "reconcile_src_bronze": 3.6,
+    "silver_transform": 23.5,
+    "dq_silver": 5.5,
+    "gold_build": 15.9,
+    "refresh_marts": 7.7,
+    "reconcile_silver_gold": 3.1,
+    "publish_run_report": 5.1
+   },
+   "retries": 0,
+   "load_before": 5.4,
+   "load_after": 7.6,
+   "rows": 10000,
+   "source_load_seconds": 0.5,
+   "counts": [
+    10000,
+    0,
+    10000,
+    10000
+   ],
+   "amount": "430626.54",
+   "dq": [
+    [
+     "I01",
+     "INFO",
+     16182,
+     74831,
+     null
+    ],
+    [
+     "R07",
+     "WARN",
+     10,
+     10000,
+     "kênh lạ: 0; Online nhưng merchant_city khác ONLINE: 0; không phải Online nhưng merchant_city = ONLINE: 10"
+    ],
+    [
+     "R12",
+     "WARN",
+     1,
+     1,
+     "số giao dịch z = +133.48; tổng tiền z = +44.39"
+    ]
+   ]
+  },
+  {
+   "day": "2019-11-02",
+   "state": "success",
+   "seconds": 77.5,
+   "window": 50000,
+   "processed": 50000,
+   "tasks": {
+    "silver_transform": 19.2,
+    "dq_silver": 6.6,
+    "gold_build": 16.8,
+    "refresh_marts": 9.1,
+    "reconcile_silver_gold": 5.0,
+    "publish_run_report": 5.9,
+    "check_source_day": 0.7,
+    "extract_to_bronze": 5.1,
+    "reconcile_src_bronze": 2.5
+   },
+   "retries": 0,
+   "load_before": 7.6,
+   "load_after": 8.3,
+   "rows": 50000,
+   "source_load_seconds": 1.5,
+   "counts": [
+    50000,
+    0,
+    50000,
+    50000
+   ],
+   "amount": "2116063.37",
+   "dq": [
+    [
+     "I01",
+     "INFO",
+     16182,
+     74831,
+     null
+    ],
+    [
+     "R07",
+     "WARN",
+     58,
+     50000,
+     "kênh lạ: 0; Online nhưng merchant_city khác ONLINE: 0; không phải Online nhưng merchant_city = ONLINE: 58"
+    ],
+    [
+     "R12",
+     "WARN",
+     1,
+     1,
+     "số giao dịch z = +1109.21; tổng tiền z = +420.84"
+    ]
+   ]
+  },
+  {
+   "day": "2019-11-03",
+   "state": "success",
+   "seconds": 91.8,
+   "window": 100000,
+   "processed": 100000,
+   "tasks": {
+    "refresh_marts": 13.9,
+    "reconcile_silver_gold": 6.0,
+    "publish_run_report": 6.8,
+    "check_source_day": 0.8,
+    "reconcile_src_bronze": 3.3,
+    "gold_build": 21.3,
+    "extract_to_bronze": 5.8,
+    "silver_transform": 21.8,
+    "dq_silver": 7.0
+   },
+   "retries": 0,
+   "load_before": 8.3,
+   "load_after": 10.4,
+   "rows": 100000,
+   "source_load_seconds": 2.8,
+   "counts": [
+    100000,
+    0,
+    100000,
+    100000
+   ],
+   "amount": "4251489.84",
+   "dq": [
+    [
+     "I01",
+     "INFO",
+     16182,
+     74831,
+     null
+    ],
+    [
+     "R07",
+     "WARN",
+     109,
+     100000,
+     "kênh lạ: 0; Online nhưng merchant_city khác ONLINE: 0; không phải Online nhưng merchant_city = ONLINE: 109"
+    ],
+    [
+     "R12",
+     "WARN",
+     1,
+     1,
+     "số giao dịch z = +1741.06; tổng tiền z = +665.52"
+    ]
+   ]
+  },
+  {
+   "day": "2019-11-04",
+   "state": "success",
+   "seconds": 101.6,
+   "window": 150000,
+   "processed": 150000,
+   "tasks": {
+    "reconcile_src_bronze": 3.6,
+    "silver_transform": 29.1,
+    "dq_silver": 8.4,
+    "gold_build": 20.7,
+    "reconcile_silver_gold": 5.7,
+    "publish_run_report": 6.9,
+    "check_source_day": 0.9,
+    "extract_to_bronze": 7.0,
+    "refresh_marts": 14.2
+   },
+   "retries": 0,
+   "load_before": 10.0,
+   "load_after": 9.1,
+   "rows": 150000,
+   "source_load_seconds": 4.2,
+   "counts": [
+    150000,
+    0,
+    150000,
+    150000
+   ],
+   "amount": "6399849.23",
+   "dq": [
+    [
+     "I01",
+     "INFO",
+     16182,
+     74831,
+     null
+    ],
+    [
+     "R07",
+     "WARN",
+     158,
+     150000,
+     "kênh lạ: 0; Online nhưng merchant_city khác ONLINE: 0; không phải Online nhưng merchant_city = ONLINE: 158"
+    ],
+    [
+     "R12",
+     "WARN",
+     1,
+     1,
+     "số giao dịch z = +2202.69; tổng tiền z = +1830.60"
+    ],
+    [
+     "R14",
+     "WARN",
+     1,
+     150000,
+     "trước tháng mở thẻ: 1; sau tháng hết hạn: 0"
+    ]
+   ]
+  },
+  {
+   "day": "2019-11-05",
+   "state": "success",
+   "seconds": 102.6,
+   "window": 200000,
+   "processed": 200000,
+   "tasks": {
+    "check_source_day": 0.9,
+    "extract_to_bronze": 8.5,
+    "reconcile_src_bronze": 3.5,
+    "silver_transform": 28.6,
+    "dq_silver": 7.4,
+    "gold_build": 20.6,
+    "refresh_marts": 15.3,
+    "reconcile_silver_gold": 6.5,
+    "publish_run_report": 5.7
+   },
+   "retries": 0,
+   "load_before": 8.8,
+   "load_after": 10.1,
+   "rows": 200000,
+   "source_load_seconds": 5.3,
+   "counts": [
+    200000,
+    0,
+    200000,
+    200000
+   ],
+   "amount": "8510493.87",
+   "dq": [
+    [
+     "I01",
+     "INFO",
+     16182,
+     74831,
+     null
+    ],
+    [
+     "R07",
+     "WARN",
+     171,
+     200000,
+     "kênh lạ: 0; Online nhưng merchant_city khác ONLINE: 0; không phải Online nhưng merchant_city = ONLINE: 171"
+    ],
+    [
+     "R12",
+     "WARN",
+     1,
+     1,
+     "số giao dịch z = +3134.81; tổng tiền z = +2169.40"
+    ]
+   ]
+  },
+  {
+   "day": "2019-11-06",
+   "state": "success",
+   "seconds": 106.9,
+   "window": 500000,
+   "processed": 500000,
+   "tasks": {
+    "check_source_day": 0.7,
+    "extract_to_bronze": 9.9,
+    "reconcile_src_bronze": 3.7,
+    "silver_transform": 31.0,
+    "dq_silver": 7.9,
+    "gold_build": 21.6,
+    "refresh_marts": 14.5,
+    "reconcile_silver_gold": 6.0,
+    "publish_run_report": 6.4
+   },
+   "retries": 0,
+   "load_before": 9.8,
+   "load_after": 8.8,
+   "rows": 500000,
+   "source_load_seconds": 13.8,
+   "counts": [
+    500000,
+    0,
+    500000,
+    500000
+   ],
+   "amount": "21354490.98",
+   "dq": [
+    [
+     "I01",
+     "INFO",
+     16182,
+     74831,
+     null
+    ],
+    [
+     "R07",
+     "WARN",
+     442,
+     500000,
+     "kênh lạ: 0; Online nhưng merchant_city khác ONLINE: 0; không phải Online nhưng merchant_city = ONLINE: 442"
+    ],
+    [
+     "R12",
+     "WARN",
+     1,
+     1,
+     "số giao dịch z = +10197.30; tổng tiền z = +7666.46"
+    ]
+   ]
+  }
+ ],
+ "reruns": [
+  {
+   "day": "2019-11-06",
+   "state": "success",
+   "seconds": 96.9,
+   "window": 500000,
+   "processed": 500000,
+   "tasks": {
+    "gold_build": 16.1,
+    "refresh_marts": 14.3,
+    "reconcile_silver_gold": 4.9,
+    "publish_run_report": 7.1,
+    "check_source_day": 0.8,
+    "extract_to_bronze": 10.4,
+    "reconcile_src_bronze": 3.4,
+    "silver_transform": 26.7,
+    "dq_silver": 8.7
+   },
+   "retries": 0,
+   "load_before": 9.1,
+   "load_after": 9.0
+  }
+ ],
+ "finished_at": "2026-12-16T18:30:39+00:00"
+}

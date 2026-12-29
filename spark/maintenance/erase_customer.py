@@ -14,10 +14,10 @@ Minh họa kỹ thuật cho quyền xóa dữ liệu (Luật Bảo vệ dữ li�
 3. Giữ giao dịch nhưng ẩn danh, để số dòng và tổng tiền không đổi: client_id, card_id → '-2' ở bronze
    transactions_raw và ops quarantine_transactions; customer_id, card_id → −2 ở silver transactions;
    fact: customer_key, card_key → −2 (Deleted), customer_age_at_txn → NULL.
-4. Dựng lại 6 mart cho các tháng có giao dịch của khách (mart_card_monthly có từng thẻ, mart phân
-   khúc có tuổi, thu nhập của khách), rồi chạy lại rule trên dữ liệu đã sửa: R04–R08, R12, R14 và R11
-   cho các tháng đó, R09 cho bảng tham chiếu. Kết quả mới nhất trong dq_results nhờ vậy khớp dữ liệu
-   hiện tại (VD giao dịch ngoài thời hạn thẻ của khách không còn tính là R14, vì thẻ đã bị xóa).
+4. Dựng lại 6 mart cho các năm có giao dịch của khách (mart_card_monthly có từng thẻ, mart phân
+   khúc có tuổi, thu nhập của khách; mart partition theo năm nên dựng lại trọn năm), rồi chạy lại
+   rule trên dữ liệu đã sửa: R04–R08, R12, R14 và R11 cho các tháng có giao dịch của khách, R09
+   cho bảng tham chiếu. Kết quả mới nhất trong dq_results nhờ vậy khớp dữ liệu hiện tại (VD giao dịch ngoài thời hạn thẻ của khách không còn tính là R14, vì thẻ đã bị xóa).
 5. Xóa lịch sử: expire_snapshots mọi bảng đã sửa, chỉ giữ snapshot hiện tại. File dữ liệu cũ (còn dòng
    của khách) bị xóa khỏi MinIO, time travel về trước lúc xóa không còn được. Iceberg không xóa được
    lịch sử của riêng một khách: mọi snapshot cũ của các bảng này đều mất. remove_orphan_files dọn
@@ -263,7 +263,8 @@ def erase(spark, cid, dry_run=False):
             print(f"[erase] {op} {t}: {counts[t]} dòng, {time.time() - t1:.1f}s")
     if months:
         marts.run(spark, months)
-        blocked = dq.run_transactions(spark, rid, months, None)
+        batches = h.expand_months(months, lh.latest_status(spark, h.SRC_TXN))
+        blocked = dq.run_transactions(spark, rid, batches, None)
         bad = reconcile.silver_gold(spark, rid, months)
         print(f"[erase] R04–R08, R12, R14, R11 {h.batch_label(months)}: "
               + (f"BLOCK {blocked}, R11 lệch {bad}" if blocked or bad else "không có BLOCK"))

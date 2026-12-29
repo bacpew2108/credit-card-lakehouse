@@ -2,6 +2,7 @@
 SHELL := /bin/bash
 COMPOSE := docker compose
 DATA_DIR ?= data/raw
+SCALE ?= x1
 UV := uv run --no-project --with-requirements requirements-dev.txt
 PY := $(UV) python
 SEED := $(PY) generators/seed_source.py --data-dir "$(DATA_DIR)"
@@ -17,7 +18,7 @@ WAKE := docker system df >/dev/null
 
 
 .DEFAULT_GOAL := help
-.PHONY: help env secrets build up up-core down clean ps logs config profile smoke trino seed seed-status source-sql bronze-ref bronze bronze-range bronze-status silver-ref silver silver-range silver-merchants silver-status dq dq-range dq-ref dq-status gold-ref gold gold-range gold-status storage-status dag-on dag-off dag-trigger dag-runs rebuild runs-status maintenance pan-scan queries verify-queries roles dashboards demo catalog erase test
+.PHONY: help env secrets build up up-core down clean ps logs config profile smoke trino seed scale-data seed-status source-sql bronze-ref bronze bronze-range bronze-status silver-ref silver silver-range silver-merchants silver-status dq dq-range dq-ref dq-status gold-ref gold gold-range gold-status storage-status dag-on dag-off dag-trigger dag-runs marts rebuild runs-status drop-month test-daily test-volume night spark-on spark-off recompress maintenance pan-scan queries verify-queries roles dashboards demo catalog erase bench bench-drop test
 
 help: ## Liệt kê các lệnh
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-17s %s\n", $$1, $$2}'
@@ -85,6 +86,9 @@ trino: ## Mở Trino CLI (catalog bronze, silver, gold, ops)
 
 seed: ## Nạp toàn bộ dữ liệu nguồn vào core_card (FORCE=1 để nạp lại)
 	$(SEED) load $(if $(FORCE),--force)
+
+scale-data: ## Sinh bộ dữ liệu lớn gấp FACTOR lần (mặc định 5) vào data/raw_x$(FACTOR), dùng với DATA_DIR=data/raw_x5
+	$(PY) generators/scale_dataset.py --src data/raw --factor $(or $(FACTOR),5) --out data/raw_x$(or $(FACTOR),5)
 
 seed-status: ## Số dòng các bảng core_card, khoảng thời gian giao dịch
 	$(SEED) status
@@ -179,6 +183,10 @@ gold-range: ## Gold nhiều tháng, mỗi bước một Spark session: make gold
 	$(SPARK)/transform/marts.py --from $(FROM) --to $(TO)
 	$(SPARK)/quality/reconcile.py silver-gold --from $(FROM) --to $(TO)
 
+marts: ## Chỉ dựng lại 6 mart từ fact (tính lại trọn năm): make marts FROM=2010-01 TO=2019-10
+	@test -n "$(FROM)" -a -n "$(TO)" || (echo "Thiếu FROM/TO, VD: make marts FROM=2010-01 TO=2019-10"; exit 1)
+	$(SPARK)/transform/marts.py --from $(FROM) --to $(TO)
+
 gold-status: ## Số dòng các bảng Gold, số khóa −1 trong fact, kết quả R11 mới nhất theo tháng
 	$(TRINO) "SELECT 'dim_customer' AS tbl, count(*) AS n_rows FROM gold.card.dim_customer \
 	  UNION ALL SELECT 'dim_card', count(*) FROM gold.card.dim_card \
@@ -230,6 +238,25 @@ rebuild: ## dag_rebuild cho một khoảng tháng: make rebuild FROM=2015-01 TO=
 	@$(MAKE) --no-print-directory dag-trigger DAG=dag_rebuild \
 	  CONF='{"start_month": "$(FROM)", "end_month": "$(TO)", "clean": $(if $(CLEAN),true,false), "extract": $(if $(EXTRACT),true,false)}'
 
+drop-month: ## Gỡ một tháng khỏi mọi tầng để đổi cách nạp (tháng ↔ ngày), nguồn phải còn đủ: make drop-month MONTH=2019-10
+	@test -n "$(MONTH)" || (echo "Thiếu MONTH, VD: make drop-month MONTH=2019-10"; exit 1)
+	$(SPARK)/maintenance/rebuild.py drop --month $(MONTH)
+
+test-daily: ## Kịch bản chạy theo ngày: gỡ 2019-10 rồi nạp lại 31 ngày bằng dag_daily, tạo sự cố, so với batch tháng [PART=report|restore] [RESET=1]
+	$(PY) sql/run_daily_test.py $(or $(PART),run) $(if $(RESET),--reset)
+
+test-volume: ## dag_daily qua 6 ngày 10k, 50k, 100k, 150k, 200k, 500k giao dịch (2019-11-01 → 06) → docs/volume_test.md [PART=report|clean]
+	$(PY) sql/run_volume_test.py $(or $(PART),run)
+
+night: ## Một đêm với Spark theo nhu cầu: bật Spark, chạy dag_daily cho DAY rồi tắt Spark: make night DAY=2019-11-07
+	$(PY) sql/run_night.py run --day $(DAY)
+
+spark-on: ## Bật cụm Spark (master, 2 worker, driver)
+	$(PY) sql/run_night.py on
+
+spark-off: ## Tắt cụm Spark khi không có DAG nào chạy, để trả bộ nhớ
+	$(PY) sql/run_night.py off
+
 runs-status: ## 15 lần chạy DAG gần nhất trong ops.pipeline.pipeline_runs (kết quả, số dòng, DQ, thời gian)
 	$(TRINO) "SELECT date_format(finished_at, '%m-%d %H:%i') AS finished, dag_id, batch_id, status, failed_task, \
 	    source_rows, silver_rows, quarantine_rows AS quarantine, fact_rows, dq_warn, dq_block, dq_issues, \
@@ -241,6 +268,10 @@ maintenance: ## Bảo trì mọi bảng Iceberg: make maintenance [TABLE=ops.pip
 	$(SPARK)/maintenance/iceberg_maintenance.py all $(if $(TABLE),--table $(TABLE)) \
 	  $(if $(RETAIN_DAYS),--retain-days $(RETAIN_DAYS)) $(if $(RETAIN_LAST),--retain-last $(RETAIN_LAST)) \
 	  $(if $(ORPHAN_DAYS),--orphan-days $(ORPHAN_DAYS))
+
+recompress: ## Ghi lại mọi file dữ liệu bằng kiểu nén hiện hành (ZSTD), dùng một lần sau khi nâng cấp từ bản trước tuần 11
+	$(SPARK)/maintenance/iceberg_maintenance.py set_properties
+	$(SPARK)/maintenance/iceberg_maintenance.py rewrite_data_files --rewrite-all
 
 pan-scan: ## R13: quét số thẻ đầy đủ trong mọi object của bucket bronze, silver, gold, ops
 	$(SPARK)/quality/pan_scan.py
@@ -267,6 +298,13 @@ catalog: ## Danh mục dữ liệu cá nhân: đối chiếu docs/data_catalog.c
 erase: ## Quyền xóa dữ liệu: xóa một khách hàng khỏi Bronze/Silver/Gold, expire snapshot: make erase CUSTOMER_ID=1510 [DRY_RUN=1]
 	@test -n "$(CUSTOMER_ID)" || (echo "Thiếu CUSTOMER_ID, VD: make erase CUSTOMER_ID=1510 (DRY_RUN=1 để chỉ đếm)"; exit 1)
 	$(SPARK)/maintenance/erase_customer.py --customer-id $(CUSTOMER_ID) $(if $(DRY_RUN),--dry-run)
+
+bench: ## Đánh giá hiệu năng C1–C6, bố cục mart, Spark/Trino, tải dashboard → docs/benchmark.md: make bench [PART=queries] [RUNS=5] [SCALE=x5]
+	$(PY) sql/benchmark.py $(or $(PART),all) --scale $(SCALE) $(if $(RUNS),--runs $(RUNS)) $(if $(FORCE),--force)
+	@test "$(or $(PART),all)" = all -o "$(PART)" = report || $(PY) sql/benchmark.py report --scale $(SCALE)
+
+bench-drop: ## Xóa các bảng benchmark trong ops.bench (bản sao fact, mart)
+	$(PY) sql/benchmark.py drop
 
 test: ## Chạy pytest (có Spark local cho hàm biến đổi Silver; cần Java 17)
 	$(UV) --with pyspark==4.0.4 python -m pytest -q

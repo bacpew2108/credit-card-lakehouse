@@ -152,18 +152,34 @@ def _rule(rule_id, reason):
     return F.struct(F.lit(rule_id).alias("r"), F.lit(reason).alias("m"))
 
 
-def mark_batch(b, month, other_ids=None):
-    """Gắn rule BLOCK (mục 6 Design Doc) cho từng dòng của batch Bronze tháng M, trong một lượt.
+def mark_batch(b, batch, other_ids=None, distinct=False):
+    """Gắn rule BLOCK (mục 6 Design Doc) cho từng dòng của một batch Bronze (tháng hoặc ngày), trong một lượt.
 
     Trả về các cột Bronze + _id, _ts, _amount đã parse + _rule (struct r, m; NULL nếu hợp lệ).
-    Thứ tự xét: R01 (id rỗng) → R02 (amount, date) → R03 (ngoài tháng) → R01 (id đã có ở tháng
-    khác) → R01 (trùng id trong tháng). Với id trùng trong tháng, giữ bản có transaction_ts sớm
+    Thứ tự xét: R01 (id rỗng) → R02 (amount, date) → R03 (ngoài khoảng của batch) → R01 (id đã có ở
+    batch khác) → R01 (trùng id trong batch). Với id trùng trong batch, giữ bản có transaction_ts sớm
     nhất (hòa thì theo giá trị các cột), các bản còn lại bị gắn R01.
 
-    other_ids: DataFrame có cột transaction_id gồm các id đã có trong Silver ở tháng khác; bản
+    other_ids: DataFrame có cột transaction_id gồm các id đã có trong Silver ở ngoài batch; bản
     trong batch bị gắn R01, tức là bản nạp trước được giữ. None thì không xét.
+
+    distinct: nơi gọi đã đếm và biết mọi id trong b khác nhau, nên không phải gom các dòng theo id để tìm bản trùng.
+
+    batch có thể là một nhóm batch cùng loại, b có cột _batch_id: mỗi dòng được xét với batch của chính nó, other_ids
+    là các id ở ngoài cả nhóm. Khi đó có thêm cột _shared: id hợp lệ có mặt ở hai batch của nhóm. Kết quả chỉ
+    trùng với xét từng batch một khi không có dòng nào _shared.
     """
-    start, end = (F.lit(d).cast("timestamp_ntz") for d in h.month_bounds(month))
+    group = not isinstance(batch, str)
+    day = h.is_day(batch[0] if group else batch)
+    if group:
+        own = F.col("_batch_id")
+        first = F.to_date(own if day else F.concat(own, F.lit("-01")))
+        start = first.cast("timestamp_ntz")
+        end = (F.date_add(first, 1) if day else F.add_months(first, 1)).cast("timestamp_ntz")
+    else:
+        own = F.lit(batch)
+        start, end = (F.lit(d).cast("timestamp_ntz") for d in h.batch_bounds(batch))
+    unit = "ngày" if day else "tháng"
     parsed = b.select("*",
                       to_num(F.col("id"), "bigint").alias("_id"),
                       parse_ts(F.col("date")).alias("_ts"),
@@ -182,15 +198,23 @@ def mark_batch(b, month, other_ids=None):
              .when(F.col("_amount").isNull(), _rule("R02", "amount không parse được"))
              .when(F.col("_ts").isNull(), _rule("R02", "date không parse được"))
              .when((F.col("_ts") < start) | (F.col("_ts") >= end),
-                   _rule("R03", f"transaction_ts ngoài tháng {month}"))
-             .when(F.col("_other"), _rule("R01", "transaction_id đã có ở tháng khác")))
-    # Chỉ các dòng chưa vi phạm mới "tranh" nhau giữ một transaction_id
-    w = Window.partitionBy("_id", F.col("_rule").isNull()).orderBy("_ts", *h.TXN_COLS)
-    return (parsed.withColumn("_rule", rule)
-                  .withColumn("_rule", F.when(F.col("_rule").isNull() & (F.row_number().over(w) > 1),
+                   _rule("R03", F.concat(F.lit(f"transaction_ts ngoài {unit} "), own)))
+             .when(F.col("_other"), _rule("R01", f"transaction_id đã có ở {unit} khác")))
+    marked = parsed.withColumn("_rule", rule).drop("_other")
+    if distinct:
+        return marked.withColumn("_shared", F.lit(False)) if group else marked
+    # Chỉ các dòng chưa vi phạm mới "tranh" nhau giữ một transaction_id. _ok là một cột riêng để hai cửa sổ dùng chung
+    # một lần shuffle
+    ids = Window.partitionBy("_id", "_ok")
+    w = ids.orderBy("_ts", *h.TXN_COLS)
+    marked = marked.withColumn("_ok", F.col("_rule").isNull())
+    if group:
+        marked = marked.withColumn("_shared", F.col("_ok") & (
+            F.min("_batch_id").over(ids) != F.max("_batch_id").over(ids)))
+    return (marked.withColumn("_rule", F.when(F.col("_ok") & (F.row_number().over(w) > 1),
                                               _rule("R01", "trùng transaction_id"))
                                         .otherwise(F.col("_rule")))
-                  .drop("_other"))
+                  .drop("_ok"))
 
 
 def split_marked(marked, bronze_cols):
@@ -239,13 +263,28 @@ MERCHANT_COLS = [
 ]
 
 
+LOCATION_GROUP = ["merchant_id", "merchant_city", "merchant_state", "zip"]
+
+
+def merchant_locations(txn, *by):
+    """Số giao dịch, lần gặp gần nhất, batch mới nhất của mỗi (merchant, vị trí), tách thêm theo các cột by."""
+    return txn.groupBy(*by, *LOCATION_GROUP).agg(
+        F.count(F.lit(1)).alias("n"), F.max("transaction_ts").alias("last_seen"),
+        F.max("_batch_id").alias("_batch_id"))
+
+
 def merchants(txn):
-    """Từ silver.card.transactions: mỗi merchant lấy vị trí (city, state, zip) có nhiều giao dịch
-    nhất; hòa thì lấy vị trí gặp gần nhất, rồi theo thứ tự chữ cái để kết quả cố định."""
-    loc = (txn.where(F.col("merchant_id").isNotNull())
-              .groupBy("merchant_id", "merchant_city", "merchant_state", "zip")
-              .agg(F.count(F.lit(1)).alias("n"), F.max("transaction_ts").alias("last_seen"),
-                   F.max("_batch_id").alias("_batch_id")))
+    """Từ silver.card.transactions, đếm trên toàn bộ giao dịch (xem merchants_from_locations)."""
+    return merchants_from_locations(merchant_locations(txn))
+
+
+def merchants_from_locations(parts):
+    """Từ số đếm theo vị trí (một hoặc nhiều phần của cùng một vị trí được cộng lại): mỗi merchant lấy vị trí
+    (city, state, zip) có nhiều giao dịch nhất; hòa thì lấy vị trí gặp gần nhất, rồi theo thứ tự chữ cái để kết
+    quả cố định."""
+    loc = (parts.where(F.col("merchant_id").isNotNull()).groupBy(*LOCATION_GROUP)
+                .agg(F.sum("n").alias("n"), F.max("last_seen").alias("last_seen"),
+                     F.max("_batch_id").alias("_batch_id")))
     w = Window.partitionBy("merchant_id")
     order = w.orderBy(F.desc("n"), F.desc("last_seen"),
                       F.asc_nulls_last("merchant_city"), F.asc_nulls_last("merchant_state"),

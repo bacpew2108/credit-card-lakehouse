@@ -2,6 +2,8 @@
 
     docker compose exec -T superset python /app/lakehouse/dashboards.py          # import
     docker compose exec -T superset python /app/lakehouse/dashboards.py check    # chạy thử truy vấn mọi chart
+    docker compose exec -T superset python /app/lakehouse/dashboards.py load     # đo thời gian tải từng dashboard
+    docker compose exec -T superset python /app/lakehouse/dashboards.py load 5 cached   # như trên, lượt đo dùng cache
 
 Mỗi dataset là một truy vấn trong sql/queries (dataset ảo, SQL lấy nguyên từ file), nên dashboard hiển
 thị đúng kết quả đã được đối chiếu bằng `make verify-queries`. Mọi đối tượng có uuid cố định (uuid5
@@ -15,9 +17,11 @@ gold, ops (infra/trino/rules.json).
 
 import json
 import os
+import statistics
 import sys
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -465,33 +469,77 @@ def chart_query(params):
             "row_limit": params.get("row_limit", 10000)}
 
 
+def chart_payload(db, SqlaTable, c, force=True):
+    ds = db.session.query(SqlaTable).filter_by(uuid=uuid.UUID(c["dataset_uuid"])).one()
+    return {"datasource": {"id": ds.id, "type": "table"}, "queries": [chart_query(c["params"])],
+            "result_type": "full", "result_format": "json", "force": force}
+
+
+def run_chart(payload):
+    """Chạy truy vấn của một chart qua ChartDataCommand (force: không dùng cache) → (đạt?, thông tin)."""
+    from superset.charts.schemas import ChartDataQueryContextSchema
+    from superset.commands.chart.data.get_data_command import ChartDataCommand
+
+    try:
+        cmd = ChartDataCommand(ChartDataQueryContextSchema().load(payload))
+        cmd.validate()
+        q = cmd.run()["queries"][0]
+        return q.get("status") == "success" and q.get("rowcount", 0) > 0, f"{q.get('rowcount')} dòng"
+    except Exception as e:  # noqa: BLE001
+        return False, str(e).splitlines()[0][:120]
+
+
 def check(db, SqlaTable):
     """Chạy truy vấn của từng chart qua ChartDataCommand (cùng đường với dashboard, không dùng cache):
     bắt metric, cột sai và đo thời gian. Tổng thời gian chạy tuần tự là cận trên của thời gian dashboard
     chờ dữ liệu, vì trình duyệt gửi các truy vấn song song."""
-    from superset.charts.schemas import ChartDataQueryContextSchema
-    from superset.commands.chart.data.get_data_command import ChartDataCommand
-
     bad = 0
     for key, title, _, rows, _ in DASHBOARDS:
         times = []
         for c in (c for row in rows for c in row):
-            ds = db.session.query(SqlaTable).filter_by(uuid=uuid.UUID(c["dataset_uuid"])).one()
-            payload = {"datasource": {"id": ds.id, "type": "table"}, "queries": [chart_query(c["params"])],
-                       "result_type": "full", "result_format": "json", "force": True}
+            payload = chart_payload(db, SqlaTable, c)
             t0 = time.time()
-            try:
-                cmd = ChartDataCommand(ChartDataQueryContextSchema().load(payload))
-                cmd.validate()
-                q = cmd.run()["queries"][0]
-                ok, info = q.get("status") == "success" and q.get("rowcount", 0) > 0, f"{q.get('rowcount')} dòng"
-            except Exception as e:  # noqa: BLE001
-                ok, info = False, str(e).splitlines()[0][:120]
+            ok, info = run_chart(payload)
             times.append(time.time() - t0)
             bad += not ok
             print(f"[check] {'OK ' if ok else 'LỖI'} {times[-1]:5.2f}s  {c['slice_name']}: {info}")
         print(f"[check] {title}: {len(times)} chart, chậm nhất {max(times):.2f}s, "
               f"chạy tuần tự {sum(times):.2f}s")
+    return bad
+
+
+# Chrome mở tối đa 6 kết nối HTTP/1.1 tới một host: dashboard gửi truy vấn của các chart 6 cái một lúc
+BROWSER_CONNECTIONS = 6
+
+
+def load(app, db, SqlaTable, admin, override_user, runs, cached=False):
+    """Đo thời gian dữ liệu của cả dashboard sẵn sàng: chạy truy vấn của mọi chart như khi mở dashboard,
+    BROWSER_CONNECTIONS truy vấn song song, không dùng cache (trừ khi cached); một lượt làm nóng rồi runs lượt đo, in trung
+    vị. Không gồm thời gian trình duyệt tải trang và vẽ biểu đồ."""
+    def one(payload):
+        with app.app_context(), override_user(admin):
+            t0 = time.time()
+            ok, _ = run_chart(payload)
+            return ok, time.time() - t0
+
+    bad = 0
+    for key, title, _, rows, _ in DASHBOARDS:
+        payloads = [chart_payload(db, SqlaTable, c, force=not cached) for row in rows for c in row]
+        walls, slowest = [], []
+        for i in range(runs + 1):
+            t0 = time.time()
+            with ThreadPoolExecutor(BROWSER_CONNECTIONS) as ex:
+                res = list(ex.map(one, payloads))
+            if i:                                       # lượt 0 là làm nóng
+                walls.append(time.time() - t0)
+                slowest.append(max(t for _, t in res))
+            bad += sum(not ok for ok, _ in res)
+        print(f"[load] {key} {len(payloads)} chart: trung vị {statistics.median(walls):.2f}s "
+              f"(min {min(walls):.2f}s, max {max(walls):.2f}s, {runs} lượt, {BROWSER_CONNECTIONS} truy vấn song "
+              f"song); chart chậm nhất trung vị {statistics.median(slowest):.2f}s")
+        print("[json] " + json.dumps({"dashboard": title, "charts": len(payloads), "median_s": statistics.median(walls),
+                                      "min_s": min(walls), "max_s": max(walls), "runs_s": walls,
+                                      "slowest_chart_median_s": statistics.median(slowest)}, ensure_ascii=False))
     return bad
 
 
@@ -510,6 +558,9 @@ def main():
         with override_user(admin):
             if sys.argv[1:] == ["check"]:
                 return 1 if check(db, SqlaTable) else 0
+            if sys.argv[1:2] == ["load"]:
+                runs = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+                return 1 if load(app, db, SqlaTable, admin, override_user, runs, "cached" in sys.argv) else 0
             ImportAssetsCommand(bundle()).run()
             failed = []
             for name in DATASETS:

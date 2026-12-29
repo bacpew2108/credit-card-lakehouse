@@ -57,5 +57,25 @@ CREATE TABLE IF NOT EXISTS transactions (
     zip             VARCHAR(16),   -- '58523.0'
     mcc             INT,
     errors          VARCHAR(128),  -- nhiều lỗi ghép bằng dấu phẩy
-    created_at      TIMESTAMP NOT NULL DEFAULT now()
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now()
 );
+
+-- updated_at: lúc dòng được thêm hoặc sửa lần cuối. dag_daily dựa vào cột này để chỉ nạp lại những ngày có
+-- thay đổi (extract_jdbc.py). Không thấy được dòng bị xóa hẳn: việc đó do bước chốt tháng phát hiện.
+-- Bảng tạo trước tuần 11 chưa có cột: thêm với giá trị cũ cố định (không phải ghi lại 13 triệu dòng), nghĩa là
+-- "chưa từng thay đổi kể từ khi theo dõi".
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT TIMESTAMP '2000-01-01';
+ALTER TABLE transactions ALTER COLUMN updated_at SET DEFAULT now();
+
+CREATE OR REPLACE FUNCTION touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.updated_at := now();
+    RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER transactions_touch BEFORE UPDATE ON transactions
+    FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+-- Dòng mới nằm cuối bảng nên updated_at tăng theo vị trí vật lý: BRIN chỉ tốn vài chục KB (B-tree: vài trăm MB)
+CREATE INDEX IF NOT EXISTS transactions_updated_idx ON transactions USING brin (updated_at)
+    WITH (pages_per_range = 32, autosummarize = on);

@@ -1,0 +1,636 @@
+{
+ "measured_at": "2026-12-15T05:22:31+00:00",
+ "runs": 5,
+ "configs": [
+  {
+   "id": "C1",
+   "label": "Bronze: chuỗi, partition theo _batch_id",
+   "kind": "bronze",
+   "table": "bronze.card.transactions_raw",
+   "create": null,
+   "optimize": false
+  },
+  {
+   "id": "C2",
+   "label": "fact không partition",
+   "kind": "fact",
+   "table": "ops.bench.fact_nopart",
+   "create": "partitioning = ARRAY[]",
+   "optimize": false
+  },
+  {
+   "id": "C3",
+   "label": "fact partition theo tháng",
+   "kind": "fact",
+   "table": "ops.bench.fact_month",
+   "create": "partitioning = ARRAY['month(transaction_ts)']",
+   "optimize": false
+  },
+  {
+   "id": "C4",
+   "label": "fact partition theo năm",
+   "kind": "fact",
+   "table": "ops.bench.fact_year",
+   "create": "partitioning = ARRAY['year(transaction_ts)']",
+   "optimize": false
+  },
+  {
+   "id": "C5",
+   "label": "C3 + sắp xếp theo transaction_ts, compaction",
+   "kind": "fact",
+   "table": "ops.bench.fact_month_sorted",
+   "create": "partitioning = ARRAY['month(transaction_ts)'], sorted_by = ARRAY['transaction_ts']",
+   "optimize": true
+  },
+  {
+   "id": "C6",
+   "label": "mart (gold.card.mart_*)",
+   "kind": "mart",
+   "table": null,
+   "create": null,
+   "optimize": false
+  }
+ ],
+ "queries": [
+  {
+   "id": "B1",
+   "title": "B1. Lọc 1 tháng (Q1): số giao dịch, tổng giá trị, số thẻ có giao dịch của tháng 2019-03.",
+   "configs": {
+    "C1": {
+     "median_ms": 107,
+     "runs_ms": [
+      138,
+      115,
+      107,
+      96,
+      95
+     ],
+     "files": 1,
+     "file_bytes": 1964743,
+     "input_bytes": 1964743,
+     "rows_read": 118548,
+     "result_rows": 1,
+     "same_as_reference": true
+    },
+    "C2": {
+     "median_ms": 226,
+     "runs_ms": [
+      228,
+      206,
+      226,
+      222,
+      248
+     ],
+     "files": 2,
+     "file_bytes": 207035359,
+     "input_bytes": 91923780,
+     "rows_read": 13305915,
+     "result_rows": 1,
+     "same_as_reference": true
+    },
+    "C3": {
+     "median_ms": 85,
+     "runs_ms": [
+      90,
+      85,
+      83,
+      85,
+      83
+     ],
+     "files": 1,
+     "file_bytes": 1883630,
+     "input_bytes": 1883630,
+     "rows_read": 118548,
+     "result_rows": 1,
+     "same_as_reference": true
+    },
+    "C4": {
+     "median_ms": 117,
+     "runs_ms": [
+      118,
+      117,
+      113,
+      117,
+      113
+     ],
+     "files": 1,
+     "file_bytes": 18380731,
+     "input_bytes": 8352267,
+     "rows_read": 1159966,
+     "result_rows": 1,
+     "same_as_reference": true
+    },
+    "C5": {
+     "median_ms": 83,
+     "runs_ms": [
+      87,
+      81,
+      83,
+      81,
+      87
+     ],
+     "files": 1,
+     "file_bytes": 1597642,
+     "input_bytes": 1597642,
+     "rows_read": 118548,
+     "result_rows": 1,
+     "same_as_reference": true
+    },
+    "C6": {
+     "median_ms": 38,
+     "runs_ms": [
+      38,
+      37,
+      41,
+      37,
+      39
+     ],
+     "files": 1,
+     "file_bytes": 4005,
+     "input_bytes": 4005,
+     "rows_read": 10,
+     "result_rows": 1,
+     "same_as_reference": true
+    }
+   }
+  },
+  {
+   "id": "B2",
+   "title": "B2. Tổng hợp 1 năm (Q1, Q2): mỗi tháng của năm 2018 có bao nhiêu giao dịch, tổng giá trị, số giao dịch",
+   "configs": {
+    "C1": {
+     "median_ms": 99,
+     "runs_ms": [
+      97,
+      99,
+      103,
+      89,
+      105
+     ],
+     "files": 12,
+     "file_bytes": 23114354,
+     "input_bytes": 23114354,
+     "rows_read": 1394792,
+     "result_rows": 12,
+     "same_as_reference": true
+    },
+    "C2": {
+     "median_ms": 363,
+     "runs_ms": [
+      363,
+      354,
+      334,
+      364,
+      394
+     ],
+     "files": 3,
+     "file_bytes": 207038072,
+     "input_bytes": 76032748,
+     "rows_read": 13306045,
+     "result_rows": 12,
+     "same_as_reference": true
+    },
+    "C3": {
+     "median_ms": 182,
+     "runs_ms": [
+      199,
+      206,
+      181,
+      178,
+      182
+     ],
+     "files": 13,
+     "file_bytes": 22089826,
+     "input_bytes": 22089826,
+     "rows_read": 1394922,
+     "result_rows": 12,
+     "same_as_reference": true
+    },
+    "C4": {
+     "median_ms": 325,
+     "runs_ms": [
+      408,
+      320,
+      325,
+      341,
+      321
+     ],
+     "files": 2,
+     "file_bytes": 22027470,
+     "input_bytes": 8283675,
+     "rows_read": 1394922,
+     "result_rows": 12,
+     "same_as_reference": true
+    },
+    "C5": {
+     "median_ms": 191,
+     "runs_ms": [
+      191,
+      193,
+      174,
+      202,
+      182
+     ],
+     "files": 13,
+     "file_bytes": 18829034,
+     "input_bytes": 18829034,
+     "rows_read": 1394922,
+     "result_rows": 12,
+     "same_as_reference": true
+    },
+    "C6": {
+     "median_ms": 42,
+     "runs_ms": [
+      42,
+      52,
+      42,
+      41,
+      44
+     ],
+     "files": 1,
+     "file_bytes": 4023,
+     "input_bytes": 4023,
+     "rows_read": 12,
+     "result_rows": 12,
+     "same_as_reference": true
+    }
+   }
+  },
+  {
+   "id": "B3",
+   "title": "B3. Star join 4 dimension (Q4, Q7, Q8): năm 2019, số giao dịch và tổng giá trị theo quý × loại thẻ ×",
+   "configs": {
+    "C1": {
+     "median_ms": 354,
+     "runs_ms": [
+      354,
+      338,
+      356,
+      362,
+      347
+     ],
+     "files": 14,
+     "file_bytes": 19662306,
+     "input_bytes": 19662306,
+     "rows_read": 1176476,
+     "result_rows": 2210,
+     "same_as_reference": true
+    },
+    "C2": {
+     "median_ms": 496,
+     "runs_ms": [
+      531,
+      496,
+      490,
+      491,
+      499
+     ],
+     "files": 6,
+     "file_bytes": 207445584,
+     "input_bytes": 74335354,
+     "rows_read": 13326456,
+     "result_rows": 2210,
+     "same_as_reference": true
+    },
+    "C3": {
+     "median_ms": 323,
+     "runs_ms": [
+      345,
+      323,
+      333,
+      320,
+      310
+     ],
+     "files": 122,
+     "file_bytes": 211041886,
+     "input_bytes": 18773814,
+     "rows_read": 1180507,
+     "result_rows": 2210,
+     "same_as_reference": true
+    },
+    "C4": {
+     "median_ms": 638,
+     "runs_ms": [
+      638,
+      641,
+      653,
+      636,
+      637
+     ],
+     "files": 14,
+     "file_bytes": 209769628,
+     "input_bytes": 6960031,
+     "rows_read": 1180507,
+     "result_rows": 2210,
+     "same_as_reference": true
+    },
+    "C5": {
+     "median_ms": 358,
+     "runs_ms": [
+      359,
+      330,
+      361,
+      332,
+      358
+     ],
+     "files": 122,
+     "file_bytes": 180179536,
+     "input_bytes": 16085131,
+     "rows_read": 1180507,
+     "result_rows": 2210,
+     "same_as_reference": true
+    }
+   }
+  },
+  {
+   "id": "B4",
+   "title": "B4. Top-N theo MCC (Q4): 10 ngành hàng có tổng giá trị lớn nhất trong cả 01/2010 – 10/2019.",
+   "configs": {
+    "C1": {
+     "median_ms": 754,
+     "runs_ms": [
+      732,
+      754,
+      715,
+      784,
+      758
+     ],
+     "files": 120,
+     "file_bytes": 220536449,
+     "input_bytes": 220536449,
+     "rows_read": 13306133,
+     "result_rows": 10,
+     "same_as_reference": true
+    },
+    "C2": {
+     "median_ms": 1219,
+     "runs_ms": [
+      1219,
+      1229,
+      1219,
+      1212,
+      1211
+     ],
+     "files": 3,
+     "file_bytes": 207039868,
+     "input_bytes": 35037337,
+     "rows_read": 13306137,
+     "result_rows": 10,
+     "same_as_reference": true
+    },
+    "C3": {
+     "median_ms": 696,
+     "runs_ms": [
+      721,
+      696,
+      605,
+      650,
+      790
+     ],
+     "files": 119,
+     "file_bytes": 210636170,
+     "input_bytes": 210636170,
+     "rows_read": 13306137,
+     "result_rows": 10,
+     "same_as_reference": true
+    },
+    "C4": {
+     "median_ms": 559,
+     "runs_ms": [
+      559,
+      575,
+      630,
+      519,
+      531
+     ],
+     "files": 11,
+     "file_bytes": 209363912,
+     "input_bytes": 35931492,
+     "rows_read": 13306137,
+     "result_rows": 10,
+     "same_as_reference": true
+    },
+    "C5": {
+     "median_ms": 628,
+     "runs_ms": [
+      636,
+      622,
+      684,
+      628,
+      570
+     ],
+     "files": 119,
+     "file_bytes": 179773820,
+     "input_bytes": 179773820,
+     "rows_read": 13306137,
+     "result_rows": 10,
+     "same_as_reference": true
+    },
+    "C6": {
+     "median_ms": 68,
+     "runs_ms": [
+      74,
+      68,
+      50,
+      51,
+      75
+     ],
+     "files": 10,
+     "file_bytes": 184317,
+     "input_bytes": 184317,
+     "rows_read": 12786,
+     "result_rows": 10,
+     "same_as_reference": true
+    }
+   }
+  },
+  {
+   "id": "B5",
+   "title": "B5. Phân khúc khách hàng (Q7): chi tiêu trung bình mỗi khách mỗi tháng theo nhóm tuổi tại thời điểm",
+   "configs": {
+    "C1": {
+     "median_ms": 2181,
+     "runs_ms": [
+      1631,
+      2703,
+      2536,
+      2181,
+      1826
+     ],
+     "files": 119,
+     "file_bytes": 220592704,
+     "input_bytes": 220592704,
+     "rows_read": 13309915,
+     "result_rows": 7,
+     "same_as_reference": true
+    },
+    "C2": {
+     "median_ms": 880,
+     "runs_ms": [
+      880,
+      689,
+      1035,
+      921,
+      736
+     ],
+     "files": 2,
+     "file_bytes": 207035359,
+     "input_bytes": 102165351,
+     "rows_read": 13305915,
+     "result_rows": 7,
+     "same_as_reference": true
+    },
+    "C3": {
+     "median_ms": 463,
+     "runs_ms": [
+      1132,
+      406,
+      436,
+      463,
+      594
+     ],
+     "files": 118,
+     "file_bytes": 210631661,
+     "input_bytes": 210631661,
+     "rows_read": 13305915,
+     "result_rows": 7,
+     "same_as_reference": true
+    },
+    "C4": {
+     "median_ms": 423,
+     "runs_ms": [
+      457,
+      391,
+      338,
+      423,
+      425
+     ],
+     "files": 10,
+     "file_bytes": 209359403,
+     "input_bytes": 108215026,
+     "rows_read": 13305915,
+     "result_rows": 7,
+     "same_as_reference": true
+    },
+    "C5": {
+     "median_ms": 400,
+     "runs_ms": [
+      1114,
+      397,
+      400,
+      478,
+      363
+     ],
+     "files": 118,
+     "file_bytes": 179769311,
+     "input_bytes": 179769311,
+     "rows_read": 13305915,
+     "result_rows": 7,
+     "same_as_reference": true
+    },
+    "C6": {
+     "median_ms": 88,
+     "runs_ms": [
+      97,
+      61,
+      88,
+      88,
+      61
+     ],
+     "files": 10,
+     "file_bytes": 219946,
+     "input_bytes": 219946,
+     "rows_read": 15461,
+     "result_rows": 7,
+     "same_as_reference": true
+    }
+   }
+  },
+  {
+   "id": "B6",
+   "title": "B6. Quét toàn bảng (Q3): số giao dịch và tổng giá trị theo thứ trong tuần × giờ, cả 13,3 triệu giao",
+   "configs": {
+    "C1": {
+     "median_ms": 2037,
+     "runs_ms": [
+      2876,
+      2037,
+      2203,
+      1925,
+      1917
+     ],
+     "files": 118,
+     "file_bytes": 220530358,
+     "input_bytes": 220530358,
+     "rows_read": 13305915,
+     "result_rows": 168,
+     "same_as_reference": true
+    },
+    "C2": {
+     "median_ms": 846,
+     "runs_ms": [
+      889,
+      832,
+      773,
+      908,
+      846
+     ],
+     "files": 3,
+     "file_bytes": 207056908,
+     "input_bytes": 29905141,
+     "rows_read": 13313223,
+     "result_rows": 168,
+     "same_as_reference": true
+    },
+    "C3": {
+     "median_ms": 624,
+     "runs_ms": [
+      619,
+      624,
+      731,
+      467,
+      641
+     ],
+     "files": 119,
+     "file_bytes": 210653210,
+     "input_bytes": 210653210,
+     "rows_read": 13313223,
+     "result_rows": 168,
+     "same_as_reference": true
+    },
+    "C4": {
+     "median_ms": 450,
+     "runs_ms": [
+      499,
+      391,
+      596,
+      408,
+      450
+     ],
+     "files": 11,
+     "file_bytes": 209380952,
+     "input_bytes": 32703150,
+     "rows_read": 13313223,
+     "result_rows": 168,
+     "same_as_reference": true
+    },
+    "C5": {
+     "median_ms": 571,
+     "runs_ms": [
+      571,
+      484,
+      506,
+      645,
+      589
+     ],
+     "files": 119,
+     "file_bytes": 179790860,
+     "input_bytes": 179790860,
+     "rows_read": 13313223,
+     "result_rows": 168,
+     "same_as_reference": true
+    }
+   }
+  }
+ ]
+}

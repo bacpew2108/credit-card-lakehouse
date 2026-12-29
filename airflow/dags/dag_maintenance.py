@@ -1,9 +1,9 @@
 """dag_maintenance: bảo trì bảng Iceberg và quét số thẻ, chạy hằng tuần (mục 8 Design Doc).
 
-rewrite_data_files → rewrite_manifests → expire_snapshots → remove_orphan_files → pan_scan → table_stats
+set_properties → rewrite_data_files → rewrite_manifests → expire_snapshots → remove_orphan_files → pan_scan → table_stats
 
-Bốn task đầu chạy một thủ tục Iceberg trên mọi bảng của bốn tầng (spark/maintenance/
-iceberg_maintenance.py): gộp file nhỏ, gộp manifest, xóa snapshot cũ, xóa file mồ côi. pan_scan là
+Năm task đầu chạy một thủ tục Iceberg trên mọi bảng của bốn tầng (spark/maintenance/
+iceberg_maintenance.py): đặt thuộc tính lưu trữ cho bảng chưa có, gộp file nhỏ, gộp manifest, xóa snapshot cũ, xóa file mồ côi. pan_scan là
 rule R13: quét mọi object còn lại trong bucket bronze, silver, gold, ops, thất bại (BLOCK) nếu tìm
 thấy số thẻ đầy đủ. table_stats ghi kích thước từng bảng vào ops.pipeline.table_stats.
 
@@ -35,6 +35,8 @@ with DAG(
     },
     tags=["maintenance"],
 ) as dag:
+    set_properties = JobOperator(
+        task_id="set_properties", bash_command=f"{MAINTAIN} set_properties")
     rewrite_data_files = JobOperator(
         task_id="rewrite_data_files", bash_command=f"{MAINTAIN} rewrite_data_files")
     rewrite_manifests = JobOperator(
@@ -55,5 +57,5 @@ with DAG(
     table_stats = JobOperator(
         task_id="table_stats", bash_command=f"{JOB}/maintenance/storage_report.py --record")
 
-    (rewrite_data_files >> rewrite_manifests >> expire_snapshots >> remove_orphan_files
+    (set_properties >> rewrite_data_files >> rewrite_manifests >> expire_snapshots >> remove_orphan_files
      >> pan_scan >> table_stats)
