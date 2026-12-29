@@ -275,17 +275,17 @@ Bản Bronze tự làm sạch bằng SQL: bỏ `$` và ép kiểu `amount`, cắ
 | B1 lọc 1 tháng, ×5 | 203 | 1.088 | 179 | 276 | 126 | 63 |
 | B2 tổng hợp 1 năm, ×1 | 129 | 367 | 176 | 319 | 168 | 57 |
 | B2 tổng hợp 1 năm, ×5 | 965 | 2.200 | 717 | 1.081 | 615 | 107 |
-| B3 star join 4 dimension, ×1 | 344 | 494 | 353 | 628 | 334 | – |
-| B3 star join 4 dimension, ×5 | 2.342 | 3.941 | 1.628 | 2.673 | 1.894 | – |
+| B3 star join 4 dimension, ×1 | 344 | 494 | 353 | 628 | 334 | 113 |
+| B3 star join 4 dimension, ×5 | 2.342 | 3.941 | 1.628 | 2.673 | 1.894 | 487 |
 | B4 top 10 MCC, ×1 | 895 | 1.102 | 824 | 798 | 1.039 | 80 |
 | B4 top 10 MCC, ×5 | 5.821 | 4.267 | 5.284 | 5.046 | 5.572 | 171 |
 | B5 phân khúc khách hàng, ×1 | 1.936 | 782 | 586 | 464 | 775 | 123 |
 | B5 phân khúc khách hàng, ×5 | 12.124 | 7.194 | 3.931 | 6.087 | 8.296 | 178 |
-| B6 quét toàn bảng, ×1 | 2.623 | 838 | 1.136 | 563 | 714 | – |
-| B6 quét toàn bảng, ×5 | 42.138 | 5.214 | 4.528 | 4.032 | 5.306 | – |
+| B6 quét toàn bảng, ×1 | 2.623 | 838 | 1.136 | 563 | 714 | 137 |
+| B6 quét toàn bảng, ×5 | 42.138 | 5.214 | 4.528 | 4.032 | 5.306 | 623 |
 
 Nhận xét:
-- **Mart (C6)** trả lời trong 55–123 ms ở ×1 và 63–178 ms ở ×5, vì chỉ đọc vài trăm KB. Một số mart lớn theo số khách hàng: `mart_card_monthly` từ 0,38 lên 1,9 triệu dòng. Mart theo ngành, theo bang không lớn thêm. Đổi lại, mart chỉ trả lời được câu hỏi đã tổng hợp sẵn: B3 (4 chiều tùy ý) và B6 (Q3) vẫn phải đi từ fact.
+- **Mart (C6)** có trung vị thấp nhất ở mọi truy vấn: 55–137 ms ở ×1 và 63–623 ms ở ×5, vì chỉ đọc vài trăm KB tới khoảng 1 MiB; riêng B3 và B6 ở ×5 mất 487 và 623 ms. Một số mart lớn theo số khách hàng: `mart_card_monthly` từ 0,38 lên 1,9 triệu dòng. Mart theo ngành, theo bang không lớn thêm. Đổi lại, mart chỉ trả lời được câu hỏi đã tổng hợp sẵn.
 - **Partition theo tháng (C3) hợp với truy vấn lọc theo thời gian, và lợi thế tăng theo quy mô.**
   - B1: Iceberg chọn đúng 1 file của tháng.
   - C2 không loại được file nào, vì file nào cũng trải từ 2010 tới 2019, nên phải đọc toàn bộ fact. Ở ×1, C2 chậm hơn C3 3,4 lần; ở ×5 là 6,1 lần (1.088 so với 179 ms, 504 MiB so với 2,3 MiB).
