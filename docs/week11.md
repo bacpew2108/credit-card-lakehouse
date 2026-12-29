@@ -25,7 +25,7 @@ Toàn bộ hệ thống được đo ở quy mô gốc (×1) và quy mô ×5, m�
 - Fact partition theo tháng là lựa chọn đúng, và dữ liệu càng lớn càng rõ: lọc 1 tháng nhanh hơn không partition 3,4 lần ở ×1, 6,1 lần ở ×5. Khi quét toàn bảng thì hai cách lệch nhau dưới 1,5 lần, tức trong mức nhiễu.
 - Mart partition theo năm nhanh hơn theo tháng 1,6 lần ở ×1, 1,7 lần ở ×5.
 - Trino nhanh hơn Spark 2,4 lần ở ×1, nhưng chỉ còn 1,5 lần ở ×5.
-- Gom nhiều tháng, nhiều ngày vào một lượt xử lý nhanh hơn làm lần lượt 4,3–8,2 lần với 12 tháng và 4,9–5,6 lần với 5 ngày. Worker thứ hai nhanh hơn ở mọi công việc nhưng chỉ 1,1–1,4 lần, cao nhất khi dựng lại mart của cả 118 tháng ở ×5 (1,4 lần), đều dưới ngưỡng nhiễu 1,5 lần.
+- Gom nhiều tháng, nhiều ngày vào một lượt xử lý nhanh hơn làm lần lượt 2,0–3,9 lần với 12 tháng và 5,3–8,3 lần với 5 ngày. Worker thứ hai nhanh hơn ở mọi công việc nhưng chỉ 1,1–1,4 lần, cao nhất khi dựng lại mart của cả 118 tháng ở ×5 (1,4 lần), đều dưới ngưỡng nhiễu 1,5 lần.
 - Cả 4 dashboard có trung vị dưới 5 giây ở hai quy mô. D2 ở ×5 gần ngưỡng nhất (4,35 s).
 - Bảng sắp xếp theo thời gian (C5) nhỏ hơn 15–17% nhưng không nhanh hơn, và ở ×5 chậm gấp đôi ở truy vấn phân khúc khách hàng.
 
