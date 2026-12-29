@@ -27,7 +27,7 @@ Mọi cột nghiệp vụ đều là `string`, giữ nguyên giá trị nguồn 
 |---|---|---|
 | `_ingested_at` | timestamp | Thời điểm job Bronze ghi |
 | `_source` | string | `core_card.transactions`, `core_card.cards`, `s3://landing/reference/mcc_codes/…` |
-| `_batch_id` | string | `2019-03` với giao dịch; `ref_YYYYMMDD` với dữ liệu tham chiếu |
+| `_batch_id` | string | Với giao dịch: tháng `2019-03` (`dag_monthly`, `dag_rebuild`) hoặc ngày `2019-10-15` (`dag_daily`). Với dữ liệu tham chiếu: `ref_YYYYMMDD` |
 
 | Bảng | Cột nghiệp vụ | Partition | Cách ghi |
 |---|---|---|---|
@@ -39,7 +39,9 @@ Mọi cột nghiệp vụ đều là `string`, giữ nguyên giá trị nguồn 
 - `card_token = hex(HMAC-SHA256(HMAC_SECRET, card_number))`, 64 ký tự. `card_bin` là 6 số đầu, `card_last4` là 4 số cuối. Việc token hóa làm ngay trong job extract, trước khi ghi, nên PAN không bao giờ chạm vào bucket warehouse.
 - Mọi cột được ép `::text` ngay trong câu truy vấn nguồn, nên Bronze giữ đúng giá trị Postgres trả về: `date` dạng `2019-03-01 00:01:00`, `latitude` dạng `38.2200` (NUMERIC(9,4) ở nguồn).
 - `checksum` trong ingestion_log = `sum(xxhash64(các cột nghiệp vụ))`, không phụ thuộc thứ tự dòng; hai lần nạp cùng dữ liệu cho cùng checksum.
-- Extract giao dịch tháng M lọc theo `date >= đầu tháng M AND date < đầu tháng M+1` (dùng index `transactions_date_idx`). `_batch_id` = `M`. Số dòng đếm ở nguồn với cùng điều kiện này là vế trái của R10.
+- Extract giao dịch tháng M lọc theo `date >= đầu tháng M AND date < đầu tháng M+1` (dùng index `transactions_date_idx`). `_batch_id` = `M`. Số dòng đếm ở nguồn với cùng điều kiện này là vế trái của R10. `dag_daily` làm tương tự với khoảng của một ngày. Nạp nhiều batch trong một lần chạy thì các batch liền nhau được đọc và ghi theo nhóm (các tháng của một năm, các ngày của một tháng), mỗi batch vẫn có partition `_batch_id`, dòng `ingestion_log` và kết quả rule riêng.
+- `core_card.transactions` có cột kỹ thuật `updated_at` (mặc định `now()`, trigger cập nhật khi dòng bị sửa, index BRIN). Cột này không vào Bronze. Mỗi lần nạp ghi `max(updated_at)` của batch vào `ingestion_log.source_watermark`. Mỗi đêm `dag_daily` hỏi nguồn các dòng mới hơn mốc lớn nhất (lùi 10 phút để không sót giao dịch commit chậm) và nạp lại các ngày có thay đổi. Dòng bị xóa hẳn ở nguồn không để lại `updated_at`, nên chỉ bước chốt tháng (R10.1) phát hiện được.
+- Một tháng chỉ được nạp theo tháng hoặc theo ngày; có cả hai thì Bronze chứa mỗi giao dịch hai lần. Cách nạp suy từ `ingestion_log`: `--day` bị chặn (`[BLOCK]`) khi tháng đã nạp nguyên tháng, `--month` bỏ qua tháng đang nạp theo ngày. Đổi cách nạp thì gỡ tháng trước bằng `make drop-month MONTH=…`. Job nhận tham số tháng (`dag_rebuild`, `make silver`…) tự xử lý từng batch ngày của tháng nạp theo ngày.
 
 ## 2. Silver – đã ép kiểu, làm sạch
 
@@ -117,12 +119,16 @@ Bản ghi vi phạm rule BLOCK (R01–R03) không vào bảng này mà vào `ops
 
 MCC không giữ ở đây (456 merchant có 2 MCC) mà giữ ở fact.
 
+### silver.card.merchant_locations (khóa `period`, `merchant_id`, vị trí)
+
+Bảng trung gian để tính `silver.card.merchants` mà không phải quét lại toàn bộ giao dịch: số giao dịch (`n`) và lần gặp gần nhất (`last_seen`) của từng vị trí, trong từng kỳ (`period`, cũng là partition). Kỳ là năm với tháng nạp nguyên tháng, là ngày với tháng đang nạp theo ngày, là tháng với các tháng nạp theo ngày trước đó. Mỗi lần chạy chỉ đếm lại kỳ có batch thay đổi, rồi cộng các kỳ cho những merchant có mặt trong đó. Mỗi lần chạy, tổng `n` phải bằng số dòng của `silver.card.transactions`; lệch thì tự đếm lại toàn bộ.
+
 ## 3. Gold – star schema (Hình 4)
 
 Quy ước chung cho mọi dimension:
 - Khóa thay thế (`*_key`) kiểu `int`. Khóa tự nhiên (NK) đã có giữ nguyên khóa cũ; NK mới nhận khóa tiếp theo sau khóa lớn nhất, theo thứ tự NK trong lượt nạp đó. Vì vậy thêm dữ liệu không làm đổi khóa của dòng cũ. Khóa phụ thuộc thứ tự nạp: dựng cả khoảng tháng trong một lần thì khóa theo thứ tự NK, còn nạp từng tháng thì NK xuất hiện ở tháng sớm hơn nhận khóa nhỏ hơn. Do đó chỉ dựng lại một dimension từ đầu khi dựng lại cả fact. `dim_date` dùng chính `date_key` (yyyymmdd).
 - Dòng **−1 Unknown** dùng cho khóa không khớp (R04, R06). Dòng **−2 Đã xóa** dùng khi thực hiện quyền xóa dữ liệu. Các cột chuỗi của hai dòng này lần lượt là `'Unknown'` và `'Deleted'`, các cột số và boolean là NULL.
-- `dim_customer`, `dim_card`, `dim_mcc`, `dim_merchant` là SCD loại 1: dim trùng với Silver, ghi đè khi nguồn thay đổi. `dim_location`, `dim_txn_profile` chỉ thêm các vị trí, tổ hợp mới xuất hiện trong các tháng được dựng.
+- `dim_customer`, `dim_card`, `dim_mcc`, `dim_merchant` là SCD loại 1: dim trùng với Silver, ghi đè khi nguồn thay đổi. Khi chạy theo ngày, `dim_merchant` chỉ ghi các merchant mới hoặc có thay đổi; merchant không còn giao dịch nào được gỡ ở lần dựng theo tháng kế tiếp. `dim_location`, `dim_txn_profile` chỉ thêm các vị trí, tổ hợp mới xuất hiện trong các tháng được dựng.
 - Dimension ghi bằng MERGE INTO theo khóa, chỉ các dòng thay đổi (như Silver), nên có thêm `_batch_id` và `_updated_at`. Chạy lại khi Silver không đổi thì không ghi gì.
 - Fact và mart tra dimension bằng join broadcast; mọi dimension đều nhỏ (lớn nhất là dim_merchant, 74.833 dòng).
 
@@ -191,7 +197,7 @@ Giá trị thiếu (dòng −1) có nhóm `Unknown`.
 
 ### Mart (tổng hợp sẵn cho dashboard)
 
-`month` là ngày đầu tháng (`date`). Mart tổng hợp từ fact join dimension (star join), partition theo `month`. Các tháng được dựng ghi đè bằng điều kiện trên `month`, khớp trọn partition, nên tháng không còn dòng nào của một mart cũng được xóa.
+`month` là ngày đầu tháng (`date`). Mart tổng hợp từ fact join dimension (star join), partition theo năm của `month` (`years(month)`, từ tuần 11; trước đó partition theo `month`). Mỗi lần dựng, job tính lại trọn các năm chứa các tháng được yêu cầu từ fact hiện có rồi ghi đè bằng điều kiện trên `month`, khớp trọn partition năm, nên năm không còn dòng nào của một mart cũng được xóa. Mỗi mart vì vậy có 10 file thay vì 118 file vài KB (lý do ở [week11.md](week11.md)).
 
 | Mart | Grain | Cột chính | Câu hỏi |
 |---|---|---|---|
@@ -210,9 +216,10 @@ Giao dịch của khách hàng đã xóa nằm ở ô Deleted: `mart_card_monthl
 
 | Bảng | Cột | Ghi bởi |
 |---|---|---|
-| ops.pipeline.ingestion_log | run_id, source, batch_id, source_count, row_count, checksum, status (SUCCESS / FAILED), message, started_at, finished_at | Job Bronze (một dòng mỗi lần nạp; batch có lần nạp gần nhất SUCCESS thì bỏ qua) |
+| ops.pipeline.ingestion_log | run_id, source, batch_id, source_count, row_count, checksum, status (SUCCESS / FAILED / REMOVED), message, started_at, finished_at, source_watermark | Job Bronze (một dòng mỗi lần nạp; batch tháng có lần nạp gần nhất SUCCESS thì bỏ qua); `rebuild.py drop` ghi REMOVED khi gỡ một tháng |
+| ops.pipeline.batch_publishes | run_id, batch_id, bronze_loaded_at, published_at | Task `publish_run_report`: batch nào đã đi hết tới mart, từ lần nạp Bronze nào. Ngày có lần nạp mới hơn lần công bố là ngày còn dở, đêm sau được xử lý tiếp |
 | ops.pipeline.dq_results | run_id, batch_id, rule_id, severity (BLOCK / WARN / INFO), checked_count, failed_count, failed_ratio (double), status (PASS / WARN / BLOCK / INFO), details, created_at | `reconcile.py` (R10, R11), job Silver (R01–R03, I01), `rules.py` (R04–R09, R12, R14), R13. Chỉ ghi thêm: một dòng cho mỗi (lần chạy, batch, rule) |
-| ops.pipeline.quarantine_transactions | Các cột của bronze.card.transactions_raw + rule_id, reason, run_id, quarantined_at; partition `_batch_id`, ghi đè phần của tháng M mỗi lần chạy | Job Silver |
+| ops.pipeline.quarantine_transactions | Các cột của bronze.card.transactions_raw + rule_id, reason, run_id, quarantined_at; partition `_batch_id`, ghi đè phần của batch mỗi lần chạy | Job Silver |
 | ops.pipeline.pipeline_runs | run_id, dag_id, batch_id, month_count, status (SUCCESS / BLOCKED / FAILED), failed_task, message, source_rows, bronze_rows, silver_rows, quarantine_rows, fact_rows, dq_pass, dq_warn, dq_block, dq_issues, started_at, finished_at, duration_seconds | Task `publish_run_report` (SUCCESS) và `on_failure_callback` (BLOCKED, FAILED) của các DAG, qua `run_report.py`. Chỉ ghi thêm |
 | ops.pipeline.table_stats | run_id, measured_at, table_name, row_count, data_bytes, data_files, snapshots | `storage_report.py --record` (task `table_stats` của `dag_maintenance`): mỗi bảng một dòng mỗi lần đo |
 | ops.pipeline.data_catalog | layer, table_name, column_name, pii_level (direct / indirect / none), treatment (keep / mask / tokenize / drop), note | `make catalog` (`sql/data_catalog.py`): đối chiếu [data_catalog.csv](data_catalog.csv) với cột thật của mọi bảng Silver, Gold (mọi cột phải có mặt; cột drop, tokenize không được còn trong bảng) rồi nạp qua Trino bằng user engineer, thay cả bảng trong một commit |
@@ -226,14 +233,15 @@ Ngoài `ops.pipeline` còn hai namespace:
 
 ### Quy ước của ops.pipeline.dq_results
 
-- `batch_id` là tháng (`2019-03`) với rule giao dịch, `ref_YYYYMMDD` với R09, `scan_YYYYMMDD` với R13. `rule_id` theo mục 6 Design Doc; R10 tách thành **R10.1** (số dòng nguồn = bronze) và **R10.2** (bronze = silver + quarantine). **I01** là chỉ số thông tin: merchant có nhiều vị trí.
+- `batch_id` là tháng (`2019-03`) hoặc ngày (`2019-10-15`, tháng nạp bằng `dag_daily`) với rule giao dịch, `ref_YYYYMMDD` với R09, `scan_YYYYMMDD` với R13. `rule_id` theo mục 6 Design Doc; R10 tách thành **R10.1** (số dòng nguồn = bronze) và **R10.2** (bronze = silver + quarantine). **I01** là chỉ số thông tin: merchant có nhiều vị trí.
 - `severity` là mức của rule: BLOCK (R01–R03, R10, R11, R13), WARN (R04–R09, R12, R14), INFO (I01).
 - `status` là kết quả của batch:
   - PASS: không có vi phạm.
   - WARN: có vi phạm nhưng batch đi tiếp. Với R01–R03, các bản ghi vi phạm đã nằm trong quarantine.
   - BLOCK: dừng DAG. Đối soát R10, R11 lệch dù chỉ một dòng; hoặc rule xét từng bản ghi (R01–R09, R14) có `failed_ratio` vượt ngưỡng (mặc định 1%, tham số `--block-ratio` hoặc biến `DQ_BLOCK_RATIO`).
   - INFO: chỉ ghi nhận, không chặn.
-- R12 xét theo tháng: `checked_count` = 1, `failed_count` = 1 khi số giao dịch hoặc tổng tiền lệch quá ±3σ so với 12 tháng liền trước; chưa đủ 12 tháng thì `checked_count` = 0. R12 chỉ cảnh báo, không nâng thành BLOCK.
+- R12 xét theo tháng: `checked_count` = 1, `failed_count` = 1 khi số giao dịch hoặc tổng tiền lệch quá ±3σ so với 12 tháng liền trước; chưa đủ 12 tháng thì `checked_count` = 0. R12 chỉ cảnh báo, không nâng thành BLOCK. Với batch ngày, R12 so với cùng thứ của 8 tuần liền trước.
+- Tháng nạp theo ngày có thêm ba kết quả ở mức tháng: R11 (như mọi tháng); R12 của tháng, chỉ ghi khi ngày cuối tháng được xử lý; R10.1 chốt tháng, so từng ngày giữa nguồn và Bronze, `details` liệt kê ngày lệch. Q10 gộp các batch ngày theo tháng, lấy R12 ở mức tháng.
 - R11 so 4 cặp mỗi tháng (số dòng, tổng amount của Silver với fact; của fact với `mart_monthly_kpi`): `checked_count` = 4, `failed_count` = số cặp lệch.
 - R13 xét theo object: `checked_count` là số object đã quét trong bốn bucket, `failed_count` là số object chứa số thẻ đầy đủ, có cột `card_number` hoặc `cvv`, hoặc không đọc được. `details` chỉ ghi số thẻ đã che (6 số đầu, 4 số cuối). Kết quả có hiệu lực của R13 là lần quét gần nhất, không theo batch: khi nó là BLOCK, job Gold không dựng fact cho tới khi một lần quét sau PASS.
 - `details` ghi số vi phạm theo từng điều kiện khi rule có nhiều điều kiện (VD R14: `trước tháng mở thẻ: 1; sau tháng hết hạn: 0`), lý do cách ly với R01–R03, số dòng hai vế với R10, số dòng và tổng tiền ba bảng với R11, z-score với R12.
@@ -241,7 +249,7 @@ Ngoài `ops.pipeline` còn hai namespace:
 
 ### Quy ước của ops.pipeline.pipeline_runs
 
-- Một dòng cho mỗi kết quả của một lần chạy DAG. `batch_id` là tháng (`2019-03`) với `dag_monthly`, khoảng tháng (`2010-01..2018-12`) với `dag_rebuild`, NULL với DAG không xử lý theo tháng; `month_count` là số tháng.
+- Một dòng cho mỗi kết quả của một lần chạy DAG. `batch_id` là tháng (`2019-03`) với `dag_monthly`, ngày (`2019-10-15`) hoặc khoảng ngày (`2019-10-01..2019-10-31`, khi có `from_day`) với `dag_daily`, khoảng tháng (`2010-01..2018-12`) với `dag_rebuild`, NULL với DAG không xử lý giao dịch; `month_count` là số tháng, NULL với `dag_daily`. Số dòng của `dag_daily` chỉ tính các ngày đó, không gồm các ngày nạp lại.
 - `status`: SUCCESS do task cuối `publish_run_report` ghi. BLOCKED khi lần chạy dừng vì chính nó ghi một rule BLOCK vào `dq_results` (`message` liệt kê rule và `details`), hoặc khi job dừng vì kết quả của dữ liệu mà không tự ghi rule, VD Gold bị chặn bởi R13 của lần quét trước, dựng lại không trùng khớp (`message` là dòng `[BLOCK] …` của job). FAILED cho mọi lỗi khác; `message` là thông báo lỗi của task. `failed_task` là task thất bại.
 - Dòng SUCCESS có số dòng của các tháng ở từng tầng lúc ghi (`source_rows` lấy từ `ingestion_log`, các cột còn lại đếm trên bảng) và số rule theo kết quả mới nhất của từng (tháng, rule): `dq_pass`, `dq_warn`, `dq_block`. `dq_issues` tóm tắt các rule không PASS kèm tổng số vi phạm, VD `R07 WARN 80; R14 WARN 1`. Dòng BLOCKED, FAILED để NULL các cột này.
 - `duration_seconds` = `finished_at` − `started_at`, tính từ lúc lần chạy bắt đầu đến lúc ghi dòng.
@@ -257,6 +265,6 @@ Ngoài `ops.pipeline` còn hai namespace:
 | Silver | transactions | `customer_id`, `card_id` → −2 |
 | Gold | dim_customer, dim_card | Xóa dòng |
 | Gold | fact_transaction | `customer_key`, `card_key` → −2, `customer_age_at_txn` → NULL |
-| Gold | 6 mart | Dựng lại các tháng có giao dịch của khách, rồi R11 |
+| Gold | 6 mart | Dựng lại các năm có giao dịch của khách, rồi R11 |
 
 Bị ngắt giữa chừng thì chạy lại cùng lệnh: `erasure_log` lưu trạng thái của yêu cầu (thẻ, khóa, tháng, bảng đã sửa, snapshot trước lúc xóa, file cũ), lần chạy sau làm tiếp cho tới DONE. Sau đó `expire_snapshots` chỉ giữ snapshot hiện tại của mọi bảng đã sửa (file dữ liệu cũ bị xóa khỏi MinIO), và `remove_orphan_files` dọn file mồ côi cũ hơn 1 ngày. Khách hàng nằm trong `ops.privacy.erasure_log` từ lúc bắt đầu xóa. Các lần trích xuất sau sẽ bỏ customers, cards của khách ngay trong câu truy vấn nguồn, và ghi giao dịch với `client_id`, `card_id` = `'-2'`.

@@ -1,0 +1,54 @@
+{
+ "measured_at": "2026-12-29T04:47:22+00:00",
+ "tables": [
+  {
+   "config": "C1",
+   "table": "bronze.card.transactions_raw",
+   "files": 118,
+   "bytes": 199148733,
+   "partitions": 118
+  },
+  {
+   "config": "C2",
+   "table": "ops.bench.fact_nopart",
+   "files": 3,
+   "bytes": 169882523,
+   "partitions": 1
+  },
+  {
+   "config": "C3",
+   "table": "ops.bench.fact_month",
+   "files": 118,
+   "bytes": 185467576,
+   "partitions": 118
+  },
+  {
+   "config": "C4",
+   "table": "ops.bench.fact_year",
+   "files": 10,
+   "bytes": 173234743,
+   "partitions": 10
+  },
+  {
+   "config": "C5",
+   "table": "ops.bench.fact_month_sorted",
+   "files": 118,
+   "bytes": 179637819,
+   "partitions": 118
+  },
+  {
+   "config": "C6",
+   "table": "gold.card.mart_* (6 bảng)",
+   "files": 60,
+   "bytes": 4930606,
+   "partitions": 10
+  },
+  {
+   "config": "fact thật",
+   "table": "gold.card.fact_transaction",
+   "files": 118,
+   "bytes": 186483012,
+   "partitions": 118
+  }
+ ]
+}

@@ -56,6 +56,13 @@ silver,merchants,is_online,none,keep,
 silver,merchants,is_foreign,none,keep,
 silver,merchants,location_count,none,keep,
 silver,merchants,txn_count,none,keep,
+silver,merchant_locations,period,none,keep,
+silver,merchant_locations,merchant_id,none,keep,
+silver,merchant_locations,merchant_city,none,keep,
+silver,merchant_locations,merchant_state,none,keep,
+silver,merchant_locations,zip,none,keep,
+silver,merchant_locations,n,none,keep,
+silver,merchant_locations,last_seen,none,keep,lần gặp gần nhất của vị trí trong kỳ; không gắn với khách hàng
 gold,dim_customer,customer_key,none,keep,Khóa thay thế; −2 khi đã xóa theo yêu cầu
 gold,dim_customer,customer_id,indirect,keep,
 gold,dim_customer,gender,indirect,keep,

@@ -22,14 +22,18 @@ log = logging.getLogger(__name__)
 TELEGRAM_URL = "https://api.telegram.org/bot{token}/sendMessage"
 
 
-def run_months(params, data_interval_start=None):
-    """Các tháng mà lần chạy xử lý, suy từ tham số của DAG: dag_rebuild có start_month, end_month;
-    dag_monthly có month (để trống thì lấy tháng của data_interval_start); DAG khác không có tháng."""
+def run_batches(params, data_interval_start=None):
+    """Các tháng (hoặc ngày) mà lần chạy xử lý, suy từ tham số của DAG: dag_rebuild có start_month,
+    end_month; dag_monthly có month, dag_daily có day (để trống thì lấy tháng, ngày của
+    data_interval_start) và from_day; DAG khác không có batch giao dịch."""
     if params.get("start_month") and params.get("end_month"):
         return h.iter_months(params["start_month"], params["end_month"])
     if "month" in params:
         month = params["month"] or (data_interval_start and f"{data_interval_start:%Y-%m}")
         return [month] if month else []
+    if "day" in params:
+        day = params["day"] or (data_interval_start and f"{data_interval_start:%Y-%m-%d}")
+        return h.iter_days(params.get("from_day") or day, day) if day else []
     return []
 
 
@@ -52,7 +56,7 @@ def send_telegram(text):
 
 def notify_failure(context):
     ti = context["ti"]
-    months = run_months(context["params"], context.get("data_interval_start"))
+    batches = run_batches(context["params"], context.get("data_interval_start"))
     error = str(context.get("exception") or "task thất bại")
     status, message = "FAILED", error
     try:
@@ -60,10 +64,10 @@ def notify_failure(context):
         dag_run = context["dag_run"]
         started = max(dag_run.start_date, dag_run.run_after)    # xem RUN_STARTED trong pipeline_tasks.py
         status, message = run_report.record_failure(
-            ti.run_id, ti.dag_id, ti.task_id, months, error, started_at=started)
+            ti.run_id, ti.dag_id, ti.task_id, batches, error, started_at=started)
     except Exception:
         log.exception("Không ghi được ops.pipeline.pipeline_runs")
-    text = alert_text(ti.dag_id, ti.task_id, ti.run_id, h.batch_label(months), status, message, ti.try_number)
+    text = alert_text(ti.dag_id, ti.task_id, ti.run_id, h.batch_label(batches), status, message, ti.try_number)
     log.error("[ALERT] %s", text)
     try:
         if send_telegram(text):

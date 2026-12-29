@@ -2,6 +2,7 @@
 
     python rules.py transactions --month 2019-03 [--block-ratio 0.01]
     python rules.py transactions --from 2010-01 --to 2019-10
+    python rules.py transactions --day 2019-10-15
     python rules.py reference
 
 transactions: với mỗi tháng M, chạy R04–R08, R14 và R12 trên silver.card.transactions của M, ghi
@@ -9,6 +10,9 @@ dq_results, rồi xét kết quả mới nhất của các rule từ nguồn đ�
 R01–R03, R10 do job Silver và reconcile.py ghi; không gồm R11 của Gold, để một lần R11 BLOCK cũ
 không chặn việc dựng lại Gold). Có rule BLOCK thì job thoát với mã lỗi, task dq_silver thất bại
 và DAG dừng.
+Tháng nạp theo ngày (dag_daily): batch là từng ngày. R12 của một ngày so với cùng thứ trong 8 tuần trước,
+vì số giao dịch thay đổi theo thứ; R12 của tháng chỉ xét khi tháng đã đủ ngày (tháng chạy dở luôn thấp hơn
+12 tháng trước nên sẽ cảnh báo sai), ghi với batch là tháng.
 reference: R09 trên silver.card.customers và silver.card.cards, batch là ref_… của khách hàng.
 
 Trạng thái (status) của một rule trong một batch:
@@ -45,7 +49,7 @@ class Rule(NamedTuple):
 RULES = {
     "R01": Rule("BLOCK", True, "transaction_id không null, không trùng"),
     "R02": Rule("BLOCK", True, "amount, date parse được"),
-    "R03": Rule("BLOCK", True, "transaction_ts thuộc đúng tháng của batch"),
+    "R03": Rule("BLOCK", True, "transaction_ts thuộc đúng khoảng (tháng, ngày) của batch"),
     "R04": Rule("WARN", True, "client_id có trong customers; card_id có trong cards"),
     "R05": Rule("WARN", True, "thẻ thuộc đúng khách hàng"),
     "R06": Rule("WARN", True, "mcc có trong mcc_codes"),
@@ -55,7 +59,7 @@ RULES = {
     "R10.1": Rule("BLOCK", False, "số dòng nguồn = bronze"),
     "R10.2": Rule("BLOCK", False, "bronze = silver + quarantine"),
     "R11": Rule("BLOCK", False, "số dòng, tổng amount theo tháng: silver = fact = mart_monthly_kpi"),
-    "R12": Rule("WARN", False, "số giao dịch và tổng tiền của tháng trong ±3σ so với 12 tháng trước"),
+    "R12": Rule("WARN", False, "số giao dịch và tổng tiền trong ±3σ so với 12 tháng trước (tháng), 8 ngày cùng thứ trước (ngày)"),
     "R13": Rule("BLOCK", False, "không có số thẻ đầy đủ trong bucket bronze, silver, gold, ops"),
     "R14": Rule("WARN", True, "giao dịch nằm trong thời hạn thẻ"),
     "I01": Rule("INFO", False, "merchant có nhiều vị trí (city, state, zip)"),
@@ -64,6 +68,7 @@ RULES = {
 SILVER_RULES = tuple(r for r in RULES if r not in ("R11", "R13", "I01"))
 CHANNELS = ("Swipe", "Chip", "Online")
 DEFAULT_BLOCK_RATIO = 0.01
+R12_WEEKS = 8       # R12 của batch ngày: so với cùng thứ trong số tuần này
 
 
 # ---------------------------------------------------------------- trạng thái, ghi kết quả
@@ -93,20 +98,29 @@ def decide(rule_id, checked, failed, block_ratio=None):
     return ratio, status
 
 
-def record(spark, rid, batch_id, results, block_ratio=None):
-    """Ghi kết quả rule của một batch vào dq_results. results: [(rule_id, checked, failed, details)].
-    In một dòng tóm tắt, trả về {rule_id: status}."""
+def record_batches(spark, rid, results, block_ratio=None):
+    """Ghi kết quả rule của nhiều batch vào dq_results trong một commit. results: {batch: [(rule_id, checked, failed,
+    details)]}. In một dòng tóm tắt cho mỗi batch, trả về {batch: {rule_id: status}}."""
     now = datetime.now(timezone.utc)
-    rows, notes = [], []
-    for rule_id, checked, failed, details in results:
-        ratio, status = decide(rule_id, checked, failed, block_ratio)
-        rows.append((rid, batch_id, rule_id, RULES[rule_id].severity, checked, failed, ratio, status, details, now))
-        if status != "PASS":
-            notes.append(f"{rule_id} {status} {failed}/{checked}" + (f" ({details})" if details else ""))
-    spark.createDataFrame(rows, lh.DQ_COLS).writeTo(lh.DQ_TABLE).append()
-    n_pass = len(rows) - len(notes)
-    print(f"[dq] {batch_id}: " + "; ".join(notes + [f"{n_pass} rule PASS"] if n_pass else notes))
-    return {r[2]: r[7] for r in rows}
+    rows, out = [], {}
+    for batch_id, rules in results.items():
+        notes, out[batch_id] = [], {}
+        for rule_id, checked, failed, details in rules:
+            ratio, status = decide(rule_id, checked, failed, block_ratio)
+            rows.append((rid, batch_id, rule_id, RULES[rule_id].severity, checked, failed, ratio, status, details, now))
+            out[batch_id][rule_id] = status
+            if status != "PASS":
+                notes.append(f"{rule_id} {status} {failed}/{checked}" + (f" ({details})" if details else ""))
+        n_pass = len(rules) - len(notes)
+        print(f"[dq] {batch_id}: " + "; ".join(notes + [f"{n_pass} rule PASS"] if n_pass else notes))
+    if rows:
+        spark.createDataFrame(rows, lh.DQ_COLS).coalesce(1).writeTo(lh.DQ_TABLE).append()
+    return out
+
+
+def record(spark, rid, batch_id, results, block_ratio=None):
+    """record_batches cho một batch → {rule_id: status}."""
+    return record_batches(spark, rid, {batch_id: results}, block_ratio)[batch_id]
 
 
 def blocked_batches(spark, batch_ids, rules=None):
@@ -136,10 +150,10 @@ def latest_result(spark, rule_id):
 
 # ---------------------------------------------------------------- rule xét từng bản ghi
 
-def flag(df, key, checks):
-    """checks: {rule_id: [(nhãn, điều kiện)]} → key + một cột boolean cho từng điều kiện (R07_1, …)
+def flag(df, key, checks, *keep):
+    """checks: {rule_id: [(nhãn, điều kiện)]} → key, các cột keep + một cột boolean cho từng điều kiện (R07_1, …)
     và một cột cho từng rule (OR các điều kiện). Điều kiện NULL (thiếu dữ liệu để xét) là không vi phạm."""
-    cols = [key]
+    cols = [key, *keep]
     for rule_id, parts in checks.items():
         conds = [F.coalesce(cond, F.lit(False)) for _, cond in parts]
         cols += [c.alias(f"{rule_id}_{i}") for i, c in enumerate(conds, 1)]
@@ -147,13 +161,27 @@ def flag(df, key, checks):
     return df.select(*cols)
 
 
+def _rule_counts(checks):
+    names = [c for rule_id, parts in checks.items()
+             for c in [rule_id] + [f"{rule_id}_{i}" for i in range(1, len(parts) + 1)]]
+    return F.count(F.lit(1)).alias("_n"), *[F.count_if(F.col(c)).alias(c) for c in names]
+
+
 def summarize(flags, checks):
     """Đếm vi phạm của từng rule và từng điều kiện trong một lượt → [(rule_id, checked, failed, details)].
     checks chỉ dùng để lấy tên rule và nhãn điều kiện; details liệt kê số vi phạm theo điều kiện khi
     rule có nhiều điều kiện."""
-    names = [c for rule_id, parts in checks.items()
-             for c in [rule_id] + [f"{rule_id}_{i}" for i in range(1, len(parts) + 1)]]
-    row = flags.agg(F.count(F.lit(1)).alias("_n"), *[F.count_if(F.col(c)).alias(c) for c in names]).first()
+    return _results(flags.agg(*_rule_counts(checks)).first(), checks)
+
+
+def summarize_by(flags, checks, key, values):
+    """Như summarize, tách theo cột key trong cùng một lượt quét → {giá trị trong values: kết quả}."""
+    rows = {r[key]: r for r in flags.groupBy(key).agg(*_rule_counts(checks)).collect()}
+    return {v: _results(rows[v], checks) if v in rows else [(rule_id, 0, 0, None) for rule_id in checks]
+            for v in values}
+
+
+def _results(row, checks):
     out = []
     for rule_id, parts in checks.items():
         failed, details = row[rule_id], None
@@ -198,9 +226,9 @@ def join_reference(txn, customers, cards, mcc_codes):
                .join(F.broadcast(mcc), "mcc_code", "left"))
 
 
-def txn_flags(txn, customers, cards, mcc_codes):
-    """Cờ R04–R08, R14 cho từng giao dịch Silver (transaction_id + cột boolean, xem flag())."""
-    return flag(join_reference(txn, customers, cards, mcc_codes), "transaction_id", txn_checks())
+def txn_flags(txn, customers, cards, mcc_codes, *keep):
+    """Cờ R04–R08, R14 cho từng giao dịch Silver (transaction_id, các cột keep + cột boolean, xem flag())."""
+    return flag(join_reference(txn, customers, cards, mcc_codes), "transaction_id", txn_checks(), *keep)
 
 
 def customer_checks():
@@ -218,18 +246,23 @@ def customer_flags(customers, cards):
 
 # ---------------------------------------------------------------- R12
 
-def r12(history, month):
-    """history: {tháng: (số giao dịch, tổng tiền)} gồm tháng M và các tháng trước nó.
-    → (checked, failed, details). Mỗi tháng là một lần kiểm tra; vi phạm khi một trong hai chỉ số
-    lệch khỏi trung bình 12 tháng liền trước quá 3 độ lệch chuẩn (mẫu). Chưa đủ 12 tháng thì không xét."""
-    prev = [history.get(m) for m in h.iter_months(h.add_months(month, -12), h.add_months(month, -1))]
+def r12(history, batch):
+    """history: {batch: (số giao dịch, tổng tiền)} gồm batch (tháng hoặc ngày) và các batch trước nó.
+    → (checked, failed, details). Mỗi batch là một lần kiểm tra; vi phạm khi một trong hai chỉ số lệch khỏi
+    trung bình của các batch so sánh quá 3 độ lệch chuẩn (mẫu): 12 tháng liền trước với batch tháng, cùng
+    thứ của 8 tuần liền trước với batch ngày. Chưa đủ batch so sánh thì không xét."""
+    if h.is_day(batch):
+        keys, what = [h.add_days(batch, -7 * k) for k in range(R12_WEEKS, 0, -1)], "ngày cùng thứ"
+    else:
+        keys, what = h.iter_months(h.add_months(batch, -12), h.add_months(batch, -1)), "tháng"
+    prev = [history.get(k) for k in keys]
     have = sum(p is not None for p in prev)
-    if have < 12 or month not in history:
-        return 0, 0, f"chưa đủ 12 tháng trước ({have}/12), không xét"
+    if have < len(keys) or batch not in history:
+        return 0, 0, f"chưa đủ {len(keys)} {what} trước ({have}/{len(keys)}), không xét"
     failed, notes = 0, []
     for i, name in enumerate(("số giao dịch", "tổng tiền")):
         xs = [float(p[i]) for p in prev]
-        mu, sd, x = statistics.mean(xs), statistics.stdev(xs), float(history[month][i])
+        mu, sd, x = statistics.mean(xs), statistics.stdev(xs), float(history[batch][i])
         if abs(x - mu) > 3 * sd:
             failed = 1
         z = (x - mu) / sd if sd else (0.0 if x == mu else math.copysign(math.inf, x - mu))
@@ -237,35 +270,64 @@ def r12(history, month):
     return 1, failed, "; ".join(notes)
 
 
-def monthly_totals(spark, first, last):
-    """{tháng: (số giao dịch, tổng tiền)} của silver.card.transactions từ first đến last."""
-    start, end = h.month_bounds(first)[0], h.month_bounds(last)[1]
+def batch_totals(spark, first, last):
+    """{batch: (số giao dịch, tổng tiền)} của silver.card.transactions từ batch first đến batch last, theo
+    tháng hoặc theo ngày tùy dạng của first, last."""
+    start, end = h.batch_bounds(first)[0], h.batch_bounds(last)[1]
+    fmt = "yyyy-MM-dd" if h.is_day(first) else "yyyy-MM"
     ts = F.col("transaction_ts")
     rows = (spark.table(h.SILVER_TXN)
             .where((ts >= F.lit(start).cast("timestamp_ntz")) & (ts < F.lit(end).cast("timestamp_ntz")))
-            .groupBy(F.date_format(ts, "yyyy-MM").alias("month"))
+            .groupBy(F.date_format(ts, fmt).alias("batch"))
             .agg(F.count(F.lit(1)).alias("n"), F.sum("amount").alias("amount"))
             .collect())
-    return {r.month: (r.n, r.amount) for r in rows}
+    return {r.batch: (r.n, r.amount) for r in rows}
 
 
 # ---------------------------------------------------------------- job
 
-def run_transactions(spark, rid, months, block_ratio):
-    """Rule WARN cho từng tháng rồi xét chặn; trả về {tháng: [rule BLOCK]}."""
+def closed_months(batches, active=()):
+    """Các tháng nạp theo ngày phải chốt (lại): có ngày nằm trong batches, và ngày cuối tháng nằm trong batches hoặc
+    đã nạp từ trước (active). Nhờ vậy một ngày cũ được nạp lại sau khi hết tháng thì tháng cũng được chốt lại."""
+    days = {b for b in batches if h.is_day(b)}
+    ends = {b[:7] for b in days | {a for a in active if h.is_day(a)} if h.is_month_end(b)}
+    return [m for m in h.months_of(days) if m in ends]
+
+
+def run_transactions(spark, rid, batches, block_ratio, active=()):
+    """Rule WARN cho từng batch (tháng hoặc ngày) rồi xét chặn; trả về {batch: [rule BLOCK]}."""
     ref = [spark.table(t).persist() for t in (h.SILVER_CUSTOMERS, h.SILVER_CARDS, h.SILVER_MCC)]
-    history = monthly_totals(spark, h.add_months(months[0], -12), months[-1])
-    blocked = {}
-    for month in months:
-        txn = spark.table(h.SILVER_TXN).where(h.month_scope(month).format(t=""))
-        results = summarize(txn_flags(txn, *ref), txn_checks())
-        results.append(("R12", *r12(history, month)))
-        record(spark, rid, month, results, block_ratio)
-        if b := blocked_rules(spark, month, SILVER_RULES):
-            blocked[month] = b
+    days, closed = [b for b in batches if h.is_day(b)], closed_months(batches, active)
+    months = sorted([b for b in batches if not h.is_day(b)] + closed)
+
+    def history_of():
+        out = {}
+        if months:
+            out |= batch_totals(spark, h.add_months(months[0], -12), months[-1])
+        if days:
+            out |= batch_totals(spark, h.add_days(days[0], -7 * R12_WEEKS), days[-1])
+        return out
+
+    def flags_of():
+        out = {}
+        for part in h.by_kind(batches):             # một lượt quét cho mọi batch cùng loại
+            txn = spark.table(h.SILVER_TXN).where(h.ts_filter(part)).withColumn(
+                "_batch", F.date_format("transaction_ts", h.batch_format(part)))
+            out |= summarize_by(txn_flags(txn, *ref, "_batch"), txn_checks(), "_batch", part)
+        return out
+
+    # Rule của các bước trước (R01–R03, R10) đọc từ dq_results; rule tính ở đây thì dùng ngay kết quả vừa có
+    here = {*txn_checks(), "R12"}
+    history, results, before = h.together(
+        history_of, flags_of, lambda: blocked_batches(spark, batches, [r for r in SILVER_RULES if r not in here]))
+    for batch in [*batches, *closed]:           # tháng vừa chốt chỉ có R12
+        results.setdefault(batch, []).append(("R12", *r12(history, batch)))
+    status = record_batches(spark, rid, results, block_ratio)
     for df in ref:
         df.unpersist()
-    return blocked
+    blocked = {b: sorted({*before.get(b, ()), *(r for r, s in status[b].items() if s == "BLOCK" and r in SILVER_RULES)})
+               for b in batches}
+    return {b: rules for b, rules in blocked.items() if rules}
 
 
 def run_reference(spark, rid, block_ratio):
@@ -281,14 +343,15 @@ def run_reference(spark, rid, block_ratio):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    t = sub.add_parser("transactions", help="R04–R08, R12, R14 theo tháng, rồi xét chặn")
-    h.add_month_args(t)
+    t = sub.add_parser("transactions", help="R04–R08, R12, R14 theo tháng hoặc ngày, rồi xét chặn")
+    h.add_batch_args(t)
     add_block_ratio_arg(t)
     r = sub.add_parser("reference", help="R09 trên khách hàng và thẻ")
     add_block_ratio_arg(r)
     args = ap.parse_args()
     try:
-        months = h.resolve_months(args) if args.cmd == "transactions" else None
+        if args.cmd == "transactions":
+            h.resolve_batches(args)
     except ValueError as e:
         ap.error(str(e))
 
@@ -297,8 +360,9 @@ def main():
     try:
         rid = lh.run_id()
         if args.cmd == "transactions":
-            blocked = run_transactions(spark, rid, months, args.block_ratio)
-            scope = f"{len(months)} tháng ({months[0]} → {months[-1]})"
+            batches, statuses = lh.targets(spark, args)
+            blocked = run_transactions(spark, rid, batches, args.block_ratio, h.active_batches(statuses))
+            scope = f"{len(batches)} batch ({batches[0]} → {batches[-1]})"
         else:
             blocked = run_reference(spark, rid, args.block_ratio)
             scope = "bảng tham chiếu"

@@ -35,7 +35,7 @@ from run_queries import print_table
 COMPOSE = ["docker", "compose"]
 SPARK_DEMO = [*COMPOSE, "exec", "-T", "airflow-scheduler", "python", "/opt/airflow/spark/demo/iceberg_demo.py"]
 AIRFLOW = [*COMPOSE, "exec", "-T", "airflow-scheduler", "airflow"]
-DAGS = ("dag_reference", "dag_monthly", "dag_rebuild", "dag_maintenance")
+DAGS = ("dag_reference", "dag_monthly", "dag_daily", "dag_rebuild", "dag_maintenance")
 FACT = "gold.card.fact_transaction"
 SCENARIOS = {}
 # Kill tiến trình client của job demo trong airflow-scheduler (image không có pkill): sau khi driver chết,
@@ -480,12 +480,13 @@ def fingerprint(d, table, months, month_col="transaction_ts", skip=("_batch_id",
 
 
 def bronze_fingerprint(d, months):
-    """Như fingerprint() cho Bronze: các cột đều là chuỗi, không có tổng tiền."""
+    """Như fingerprint() cho Bronze: các cột đều là chuỗi, không có tổng tiền. Batch tháng và các batch ngày
+    của một tháng được gộp theo tháng."""
     cols = ["id", "date", "client_id", "card_id", "amount", "use_chip", "merchant_id", "merchant_city",
             "merchant_state", "zip", "mcc", "errors"]
     ids = ", ".join(f"'{m}'" for m in months)
-    rows = d.rows(f"SELECT _batch_id, count(*), NULL, to_hex(checksum(row({', '.join(cols)}))) "
-                  f"FROM bronze.card.transactions_raw WHERE _batch_id IN ({ids}) GROUP BY 1")
+    rows = d.rows(f"SELECT substr(_batch_id, 1, 7), count(*), NULL, to_hex(checksum(row({', '.join(cols)}))) "
+                  f"FROM bronze.card.transactions_raw WHERE substr(_batch_id, 1, 7) IN ({ids}) GROUP BY 1")
     return {r[0]: r[1:] for r in rows}
 
 

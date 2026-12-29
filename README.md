@@ -56,7 +56,8 @@ make dag-trigger DAG=dag_reference                    # dữ liệu tham chiếu
 make dag-runs DAG=dag_reference                       # chờ lần chạy này thành công rồi mới nạp giao dịch
 make rebuild FROM=2010-01 TO=2018-12 EXTRACT=1        # dag_rebuild nạp lịch sử 108 tháng trong một lần chạy
 make dag-on DAG=dag_monthly                           # catchup 2019-01 → 2019-10, mỗi tháng một lần chạy
-make dag-on DAG=dag_maintenance                       # bảo trì Iceberg và quét số thẻ R13 hằng tuần
+make dag-on DAG=dag_maintenance                       # bảo trì Iceberg và quét số thẻ R13 hằng tuần; bật là chạy ngay một lần, gộp file nhỏ
+                                                      # của ops.pipeline.dq_results (trước đó D4 tải ~20 giây)
 make runs-status                                      # kết quả từng lần chạy (ops.pipeline.pipeline_runs)
 ```
 
@@ -64,8 +65,9 @@ make runs-status                                      # kết quả từng lần
 |---|---|---|
 | `dag_reference` | Thủ công | customers, cards, mcc_codes: nguồn → Bronze → Silver → R09 → dimension tham chiếu |
 | `dag_monthly` | Hằng tháng, catchup từ 2019-01 | Một tháng giao dịch từ nguồn đến fact, mart, R11 và báo cáo lần chạy |
+| `dag_daily` | 01:00 mỗi đêm, catchup từ 2019-10-01 | Một ngày giao dịch qua cùng các bước với `dag_monthly`, kèm các ngày cũ có giao dịch đến muộn hoặc bị sửa ở nguồn. Dùng thay `dag_monthly` cho một tháng, xem bên dưới |
 | `dag_rebuild` | Thủ công, `start_month`, `end_month` | Dựng lại Silver và Gold từ Bronze cho một khoảng tháng, kiểm chứng kết quả trùng khớp; cũng dùng để nạp lịch sử |
-| `dag_maintenance` | Hằng tuần | Gộp file, gộp manifest, xóa snapshot cũ, xóa file mồ côi, quét số thẻ (R13), thống kê kích thước bảng |
+| `dag_maintenance` | Hằng tuần | Đặt kiểu nén và giới hạn metadata cho mọi bảng, gộp file, gộp manifest, xóa snapshot cũ, xóa file mồ côi, quét số thẻ (R13), thống kê kích thước bảng |
 
 Task thất bại thì `on_failure_callback` ghi `ops.pipeline.pipeline_runs`, ghi dòng `[ALERT]` vào log và gửi Telegram nếu `.env` có `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 
@@ -86,6 +88,38 @@ make demo                    # kịch bản 1–7 của mục 11.1 Design Doc, m
 make demo S="2 5"            # chỉ chạy một số kịch bản
 make erase CUSTOMER_ID=1510 DRY_RUN=1   # đếm số dòng sẽ bị sửa, không ghi gì
 make demo S=8 CUSTOMER_ID=1510          # kịch bản 8: XÓA THẬT khách hàng (make erase) rồi thử time travel
+```
+
+Chạy theo ngày thay vì theo tháng (xem [docs/week11.md](docs/week11.md), kết quả ở [docs/daily_test.md](docs/daily_test.md)):
+
+```bash
+make drop-month MONTH=2019-10    # gỡ tháng đã nạp bằng dag_monthly khỏi mọi tầng (nguồn phải còn đủ)
+make dag-on DAG=dag_daily        # chạy bù 31 ngày của 2019-10, mỗi ngày một lần chạy
+make dag-trigger DAG=dag_daily CONF='{"day": "2019-10-08"}'    # chạy lại một ngày
+make dag-trigger DAG=dag_daily CONF='{"from_day": "2019-10-01", "day": "2019-10-31"}'   # nhiều ngày trong một lần chạy
+make test-daily                  # cả kịch bản: gỡ tháng, chạy 31 ngày, tạo sự cố, so với nạp nguyên tháng (~75 phút)
+make test-volume                 # sau test-daily: 6 ngày 10k, 50k, 100k, 150k, 200k, 500k giao dịch (~14 phút), docs/volume_test.md
+make test-volume PART=clean      # gỡ các ngày đó
+make spark-off                   # tắt cụm Spark khi không có DAG nào chạy, để trả bộ nhớ; make spark-on để bật lại
+make night DAY=2019-11-01        # một đêm với Spark theo nhu cầu: bật Spark, chạy dag_daily, tắt Spark (sau test-daily,
+                                 # nguồn phải có giao dịch của ngày đó)
+```
+
+Hệ thống đã nạp dữ liệu từ bản trước tuần 11 thì chạy một lần, sau khi cập nhật code:
+
+```bash
+make seed-status                 # thêm cột updated_at, trigger và index vào bảng transactions ở nguồn
+make recompress                  # ghi lại file dữ liệu bằng ZSTD (khoảng 3 phút ở ×1)
+```
+
+Đánh giá hiệu năng (xem [docs/week11.md](docs/week11.md), báo cáo ở [docs/benchmark.md](docs/benchmark.md)):
+
+```bash
+make bench                   # 6 truy vấn × C1–C6, bố cục mart, Spark/Trino một batch tháng, tải dashboard (~35 phút)
+make bench PART=queries      # chỉ một phần: setup | queries | marts | engine | dashboards | report
+make bench-drop              # xóa các bảng benchmark trong ops.bench
+make scale-data FACTOR=5     # sinh bộ dữ liệu ×5 vào data/raw_x5; nạp bằng make seed DATA_DIR=data/raw_x5,
+                             # đo bằng make bench SCALE=x5 (báo cáo ở docs/benchmark_x5.md)
 ```
 
 Lần đầu `make up` tự build image Spark (tải PySpark ~430 MB), Airflow và Superset, mất vài phút. Những lần sau `make up` dùng lại image đã build, không build lại, và khởi động trong khoảng 35 giây. Sau khi sửa Dockerfile trong `infra/` hoặc đổi phiên bản trong `x-spark-build-args` thì chạy `make build`.
@@ -126,7 +160,7 @@ Gõ `make help` để xem toàn bộ lệnh.
 ├── infra/                # airflow, spark, trino, lakekeeper, minio, postgres-meta, postgres-source, superset
 │                         # (superset/dashboards.py: dataset, chart, dashboard dựng từ code)
 ├── data/raw/             # bộ dữ liệu Kaggle (không commit)
-├── generators/           # seed_source.py – nạp dữ liệu nguồn vào core_card
+├── generators/           # seed_source.py – nạp dữ liệu nguồn vào core_card; scale_dataset.py – bộ dữ liệu ×N
 ├── spark/
 │   ├── common/           # helpers.py (hàm thuần), lakehouse.py (session, bảng ops, MERGE)
 │   ├── extract/          # extract_jdbc.py, load_files.py
@@ -134,16 +168,24 @@ Gõ `make help` để xem toàn bộ lệnh.
 │   ├── quality/          # rules.py (rule DQ, dq_results), reconcile.py (R10, R11), pan_scan.py (R13),
 │   │                     # run_report.py (pipeline_runs)
 │   ├── maintenance/      # iceberg_maintenance.py, rebuild.py, storage_report.py, erase_customer.py (make erase)
-│   └── demo/             # iceberg_demo.py: phần chạy trên Spark của make demo
-├── airflow/dags/         # dag_reference, dag_monthly, dag_rebuild, dag_maintenance, dag_smoke_test;
+│   ├── demo/             # iceberg_demo.py: phần chạy trên Spark của make demo
+│   └── bench/            # fact_month.py: phần Spark của phép so sánh Spark/Trino (make bench)
+├── airflow/dags/         # dag_reference, dag_monthly, dag_daily, dag_rebuild, dag_maintenance, dag_smoke_test;
 │                         # pipeline_tasks.py (task dùng chung), alerts.py (on_failure_callback)
 ├── sql/                  # queries/ (Q1–Q10 trên Trino), independent/ (cùng câu hỏi bằng DuckDB trên file gốc),
 │                         # run_queries.py (chạy, đối chiếu, kiểm tra phân quyền), run_demo.py (8 kịch bản),
-│                         # data_catalog.py (nạp danh mục dữ liệu cá nhân)
+│                         # run_daily_test.py (kịch bản chạy theo ngày, make test-daily),
+│                         # run_volume_test.py (6 ngày 10k → 500k giao dịch, make test-volume),
+│                         # data_catalog.py (nạp danh mục dữ liệu cá nhân),
+│                         # bench/ + benchmark.py (đánh giá hiệu năng C1–C6, make bench)
 ├── tests/                # pytest; fixtures/ dữ liệu mẫu có lỗi cố ý cho rule DQ
 └── docs/
     ├── profiling/        # báo cáo profiling tuần 1
-    ├── week2.md … week10.md # tổng kết từng tuần
+    ├── week2.md … week11.md # tổng kết từng tuần
+    ├── daily_test.md     # kết quả kịch bản chạy theo ngày (make test-daily), số liệu trong daily_test/results.json
+    ├── volume_test.md    # kết quả 6 ngày 10k → 500k giao dịch (make test-volume)
+    ├── benchmark.md      # báo cáo hiệu năng (make bench), số liệu gốc trong benchmark/x1/*.json
+    ├── benchmark_x5.md   # cùng báo cáo ở quy mô ×5 (make bench SCALE=x5), số liệu trong benchmark/x5/*.json
     ├── data_model.md     # đặc tả Bronze/Silver/Gold/ops
     ├── source_to_target_mapping.md
     └── data_catalog.csv  # danh mục dữ liệu cá nhân, nạp vào ops.pipeline.data_catalog (make catalog)
@@ -163,7 +205,8 @@ Gõ `make help` để xem toàn bộ lệnh.
 | 8 | Airflow end-to-end | Xong. Xem [docs/week8.md](docs/week8.md) |
 | 9 | SQL phân tích, BI (1) | Xong. Xem [docs/week9.md](docs/week9.md) |
 | 10 | BI (2), tính năng | Xong. Xem [docs/week10.md](docs/week10.md) |
-| 11 | Hiệu năng, kiểm thử | Tiếp theo |
+| 11 | Hiệu năng, kiểm thử | Xong. Xem [docs/week11.md](docs/week11.md) |
+| 12 | Báo cáo, demo | Tiếp theo |
 
 ## Bảo mật
 
