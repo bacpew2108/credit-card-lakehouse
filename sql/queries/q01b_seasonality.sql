@@ -9,7 +9,7 @@ WITH m AS (
         CAST(total_amount AS double)
             / avg(CAST(total_amount AS double)) OVER (PARTITION BY year(month)) AS idx
     FROM gold.card.mart_monthly_kpi
-    WHERE year(month) BETWEEN 2010 AND 2018
+    WHERE year(month) BETWEEN 2010 AND 2018 /*[year] year(month)*/
 )
 SELECT
     month(month) AS month_of_year,

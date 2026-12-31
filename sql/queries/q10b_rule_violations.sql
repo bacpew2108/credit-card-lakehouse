@@ -41,5 +41,6 @@ SELECT
     sum(failed_count) AS violations,
     count_if(block) AS months_block
 FROM by_month
+WHERE true /*[year] CAST(substr(month, 1, 4) AS integer)*/
 GROUP BY rule_id, severity
 ORDER BY violations DESC, rule_id

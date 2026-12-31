@@ -7,7 +7,7 @@
 WITH u AS (
     SELECT CAST(purchase_amount AS double) / CAST(credit_limit AS double) AS util
     FROM gold.card.mart_card_monthly
-    WHERE card_type = 'Credit' AND credit_limit > 0
+    WHERE card_type = 'Credit' AND credit_limit > 0 /*[year] year(month)*/ /*[card_brand] card_brand*/
 ),
 b AS (
     SELECT

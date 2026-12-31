@@ -11,5 +11,6 @@ SELECT
     round(100 * CAST(sum(txn_count) AS double) / sum(sum(txn_count)) OVER (), 2) AS pct_txn,
     round(100 * CAST(sum(total_amount) AS double) / sum(sum(total_amount)) OVER (), 2) AS pct_amount
 FROM gold.card.mart_card_monthly
+WHERE true /*[year] year(month)*/
 GROUP BY card_brand, card_type
 ORDER BY card_brand, card_type
