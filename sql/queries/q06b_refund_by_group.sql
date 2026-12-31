@@ -8,5 +8,6 @@ SELECT
     round(100 * CAST(sum(refund_count) AS double) / sum(txn_count), 2) AS pct_refund,
     sum(refund_amount) AS refund_amount
 FROM gold.card.mart_mcc_monthly
+WHERE true /*[year] year(month)*/
 GROUP BY mcc_group
 ORDER BY pct_refund DESC, mcc_group

@@ -34,8 +34,17 @@ make dashboards                  # import vào Superset rồi chạy thử truy 
 ```
 
 Mở Superset ở http://localhost:8088, đăng nhập `admin` bằng `SUPERSET_ADMIN_PASSWORD`, rồi vào Dashboards:
-- D1 – Tổng quan giao dịch: http://localhost:8088/superset/dashboard/d1-tong-quan/
-- D2 – Ngành hàng, merchant và địa lý: http://localhost:8088/superset/dashboard/d2-nganh-hang-dia-ly/
+- D1 – Tổng quan giao dịch: http://localhost:8088/superset/dashboard/d1-tong-quan/?standalone=2
+- D2 – Ngành hàng, merchant và địa lý: http://localhost:8088/superset/dashboard/d2-nganh-hang-dia-ly/?standalone=2
+
+Mỗi dashboard vừa một màn hình 16:9 (1512×850 px, không phải cuộn) có thanh tiêu đề kèm menu để chuyển giữa D1–D4 và một hàng slicer ngay bên dưới. Chọn giá trị trong slicer rồi bấm **Áp dụng**; để trống là lấy tất cả. Biểu đồ không có cột tương ứng thì không đổi theo slicer. Tham số `standalone=2` ẩn thanh điều hướng và thanh tiêu đề của Superset. Muốn sửa dashboard trong Superset thì mở URL không có tham số này.
+
+| Dashboard | Slicer |
+|---|---|
+| D1 | Năm, Quý |
+| D2 | Năm, Nhóm ngành, Bang |
+| D3 | Năm, Thương hiệu, Loại thẻ |
+| D4 | Năm, Mức của rule, DAG |
 
 Sửa một truy vấn trong `sql/queries` thì chạy `make verify-queries` để đối chiếu lại, rồi `make dashboards` để dataset nhận SQL mới.
 
@@ -70,14 +79,16 @@ Sửa một truy vấn trong `sql/queries` thì chạy `make verify-queries` đ�
 | Không thuộc nhóm nào | | Không có | Không có |
 
 **Dashboard** ([dashboards.py](../infra/superset/dashboards.py)):
-1. Mỗi dataset là một truy vấn trong `sql/queries`: dataset ảo, SQL đọc nguyên văn từ file. Dataset có thêm metric (VD `SUM(txn_count)`) và cột tính toán: nhãn năm, giờ, ngày để sắp xếp, nhãn thành phố.
+1. Mỗi dataset là một truy vấn trong `sql/queries`: dataset ảo, SQL đọc từ file. Chú thích dạng `/*[cột] biểu thức*/` trong truy vấn là điểm gắn slicer: script đổi thành điều kiện Jinja `AND biểu thức IN (…)`, chỉ có tác dụng khi slicer có chọn giá trị. Chạy file trực tiếp thì đó chỉ là chú thích, nên truy vấn được đối chiếu và truy vấn của dashboard khi chưa lọc là một. Dataset có thêm metric (VD `SUM(txn_count)`) và cột tính toán: nhãn năm, giờ, ngày để sắp xếp, nhãn thành phố.
 2. Script dựng một bundle cùng định dạng file export của Superset (kết nối, dataset, chart, dashboard), rồi import bằng `ImportAssetsCommand` với chế độ ghi đè. Mọi đối tượng có uuid cố định (uuid5 theo tên), nên chạy lại thì cập nhật tại chỗ. Sau khi import, script lấy lại cột của từng dataset từ Trino.
-3. `dashboards.py check` gửi truy vấn của từng chart qua `ChartDataCommand`, cùng đường mà dashboard dùng và không dùng cache. Bước này bắt metric hoặc cột sai, và đo thời gian. Đối tượng đã bỏ khỏi script (chart, dataset) không bị import xóa đi, phải xóa trong Superset.
+3. `dashboards.py check` gửi truy vấn của từng chart qua `ChartDataCommand`, cùng đường mà dashboard dùng và không dùng cache. Bước này bắt metric hoặc cột sai, và đo thời gian. Sau đó mỗi slicer được thử với một giá trị trên mọi chart chịu tác động. Đối tượng đã bỏ khỏi script (chart, dataset) không bị import xóa đi, phải xóa trong Superset.
+4. Bố cục khai báo bằng `at(rộng, cao, chart, column=…)` theo lưới 12 cột, chiều cao tính bằng đơn vị 8 px. `tests/test_analytics.py` kiểm tra mỗi hàng đủ 12 cột, các ô trong hàng cao bằng nhau, cả trang không vượt quá chiều cao màn hình (`SCREEN`), menu có liên kết tới đủ các dashboard, và chart nào cũng lọc được bằng ít nhất một slicer.
+5. Màu khai báo ở `superset_config.py`: một gam navy, thêm xanh ngọc và cam cho nhóm thứ hai, thứ ba; dải navy cho số lượng, dải cam cho lỗi. Ba màu nhóm phân biệt được với người mù màu. Màu gắn với đối tượng (`LABEL_COLORS`), nên lọc bớt nhóm thì các nhóm còn lại không đổi màu.
 
 | Dashboard | Chart |
 |---|---|
 | D1 – Tổng quan giao dịch | 4 số tổng (giao dịch, giá trị, giá trị trung bình, số tháng); tổng giá trị và số giao dịch theo tháng (Q1); chỉ số mùa vụ theo tháng trong năm (Q1); cơ cấu kênh theo năm, cột chồng 100% (Q2); heatmap giờ × ngày trong tuần (Q3) |
-| D2 – Ngành hàng, merchant và địa lý | Tỷ trọng giá trị theo nhóm ngành, giá trị trung bình theo nhóm ngành, bảng 15 MCC lớn nhất (Q4); treemap 52 bang theo số giao dịch, 20 thành phố, tỷ lệ online, tỷ lệ nước ngoài theo năm (Q5); heatmap tỷ lệ lỗi theo loại lỗi × kênh, tỷ lệ hoàn tiền theo nhóm ngành (Q6) |
+| D2 – Ngành hàng, merchant và địa lý | Tỷ trọng giá trị theo nhóm ngành (thanh ngang), giá trị trung bình theo nhóm ngành, bảng 15 MCC lớn nhất (Q4); bản đồ Mỹ tô đậm nhạt theo số giao dịch, 20 thành phố, tỷ lệ online, tỷ lệ nước ngoài theo năm (Q5); heatmap tỷ lệ lỗi theo loại lỗi × kênh, tỷ lệ hoàn tiền theo nhóm ngành (Q6) |
 
 ## Quyết định thiết kế
 
@@ -88,7 +99,7 @@ Sửa một truy vấn trong `sql/queries` thì chạy `make verify-queries` đ�
 5. **Online ở Q5 tính theo vị trí (`merchant_city = ONLINE`), không theo kênh.** Mart địa lý nhóm theo `dim_location`, và cờ nước ngoài cũng nằm ở đó. Hai cách tính chỉ lệch nhau 5.788 giao dịch Chip có city ONLINE, đúng bằng số vi phạm R07.
 6. **Phân quyền theo nhóm.** Rule viết cho nhóm `engineer`, `analyst` thay vì cho từng user. Thêm người hay tài khoản dịch vụ chỉ cần thêm vào `groups.txt`. User không thuộc nhóm nào thì bị chặn theo mặc định.
 7. **Dashboard dựng bằng script, không lưu file export.** File export của Superset chứa id, ngày giờ, tham số do giao diện sinh ra, nên khó đọc và khó review. Script ngắn hơn, chart cùng loại dùng chung hàm, và D3, D4 ở tuần 10 chỉ cần thêm khai báo.
-8. **Phân bố theo bang dùng treemap, không dùng bản đồ.** Chart `country_map` của Superset 6 chỉ tô màu theo giá trị khi không có bảng màu phân loại (`colorScheme ? tô theo bang : tô theo giá trị`). Trên dashboard, Superset luôn ghi bảng màu mặc định vào dashboard rồi đẩy xuống mọi chart, nên bản đồ tô mỗi bang một màu ngẫu nhiên và không cho thấy bang nào nhiều giao dịch. Treemap cho thấy đủ 52 bang, diện tích tỷ lệ với số giao dịch.
+8. **Phân bố theo bang dùng bản đồ, và D2 không đặt bộ màu chung.** Chart `country_map` của Superset 6 chỉ tô màu theo giá trị khi không có bảng màu phân loại (`colorScheme ? tô theo bang : tô theo giá trị`), mà bảng màu của dashboard được đẩy xuống mọi chart. Vì vậy metadata của D2 để `color_scheme` rỗng (`SCHEME_OF`), các chart khác của D2 lấy bộ màu mặc định.
 9. **Ghi đè bằng `ImportAssetsCommand`, không dùng `superset import-dashboards`.** Lệnh CLI chỉ ghi đè dashboard; chart và dataset đã có thì giữ bản cũ, nên sửa một chart rồi import lại sẽ không có tác dụng.
 
 ## Lưu ý

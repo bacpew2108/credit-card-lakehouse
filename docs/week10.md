@@ -40,8 +40,8 @@ make erase CUSTOMER_ID=1510              # chỉ xóa, không in bằng chứng 
 ```
 
 Dashboard mới:
-- D3 – Khách hàng và thẻ: http://localhost:8088/superset/dashboard/d3-khach-hang-the/
-- D4 – Chất lượng dữ liệu và vận hành pipeline: http://localhost:8088/superset/dashboard/d4-chat-luong-van-hanh/
+- D3 – Khách hàng và thẻ: http://localhost:8088/superset/dashboard/d3-khach-hang-the/?standalone=2
+- D4 – Chất lượng dữ liệu và vận hành pipeline: http://localhost:8088/superset/dashboard/d4-chat-luong-van-hanh/?standalone=2
 
 Trước khi chạy `make demo`, Airflow không được có DAG đang chạy (script tự kiểm tra). Kịch bản 1 dừng rồi khởi động lại container `spark-connect`. Mỗi kịch bản in bằng chứng và các dòng `[ĐẠT]`/`[KHÔNG ĐẠT]`, cuối cùng in bảng tổng kết. Lệnh thoát với mã lỗi nếu có tiêu chí không đạt.
 
@@ -58,7 +58,7 @@ Kết quả chính:
 - **Q7:** chi tiêu tăng mạnh theo thu nhập: nhóm dưới 30k chi 2.677 USD mỗi tháng, nhóm từ 75k trở lên chi 7.382 USD. Theo tuổi, các nhóm từ 18 trở lên chỉ chênh nhau 3.924–4.296 USD.
 - **Q8:** thẻ Credit chiếm 39,5% giá trị nhưng chỉ 30,9% số giao dịch.
 
-Nhãn nhóm của mart (`< 18`, `Poor (< 580)`) xếp theo bảng mã sẽ sai thứ tự, nên dataset Q7 có cột `segment_label` đổi sang nhãn bắt đầu bằng khoảng giá trị (`0–17`, `300–579 (Poor)`). Dataset Q9 thì đánh số nhóm (`1. < 10%`).
+Nhãn nhóm của mart (`< 18`, `Poor (< 580)`) xếp theo bảng mã sẽ sai thứ tự, nên dataset Q7 có cột `segment_label` đổi sang nhãn bắt đầu bằng khoảng giá trị (`0–17`, `300–579`). Dataset Q9 có cột `bucket_label` với cùng cách làm (`< 10%` thành `0–10`).
 
 **Bộ demo** (`sql/run_demo.py` chạy trên host, đọc bằng Trino user `engineer`; bước nào cần Spark thì gọi `spark/demo/iceberg_demo.py` trong `airflow-scheduler`):
 

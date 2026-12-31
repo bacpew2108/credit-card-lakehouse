@@ -6,6 +6,7 @@
 WITH f AS (
     SELECT location_key, count(*) AS txn_count, sum(amount) AS total_amount
     FROM gold.card.fact_transaction
+    WHERE true /*[year] date_key / 10000*/
     GROUP BY location_key
 )
 SELECT
@@ -15,7 +16,7 @@ SELECT
     sum(f.total_amount) AS total_amount
 FROM f
 JOIN gold.card.dim_location AS l ON f.location_key = l.location_key
-WHERE NOT l.is_online AND NOT l.is_foreign
+WHERE NOT l.is_online AND NOT l.is_foreign /*[merchant_state] l.merchant_state*/
 GROUP BY l.merchant_city, l.merchant_state
 ORDER BY txn_count DESC, l.merchant_city, l.merchant_state
 LIMIT 20

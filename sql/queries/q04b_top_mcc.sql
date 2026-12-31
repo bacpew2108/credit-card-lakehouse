@@ -10,6 +10,7 @@ WITH m AS (
         sum(total_amount) AS total_amount,
         CAST(sum(total_amount) AS double) / sum(sum(total_amount)) OVER () AS share
     FROM gold.card.mart_mcc_monthly
+    WHERE true /*[year] year(month)*/
     GROUP BY mcc_code, description, mcc_group
 )
 SELECT
@@ -21,5 +22,6 @@ SELECT
     round(100 * share, 2) AS pct_amount,
     round(CAST(total_amount AS double) / txn_count, 2) AS avg_amount
 FROM m
+WHERE true /*[mcc_group] mcc_group*/
 ORDER BY total_amount DESC, mcc_code
 LIMIT 15

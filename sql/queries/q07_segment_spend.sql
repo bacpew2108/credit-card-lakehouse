@@ -5,7 +5,7 @@
 -- Nguồn: gold.card.mart_customer_segment_monthly. Dashboard D3.
 -- khóa: segment_type, segment
 WITH m AS (
-    SELECT * FROM gold.card.mart_customer_segment_monthly WHERE customer_count > 0
+    SELECT * FROM gold.card.mart_customer_segment_monthly WHERE customer_count > 0 /*[year] year(month)*/
 ),
 s AS (
     SELECT 'age_band' AS segment_type, age_band AS segment, customer_count, txn_count, total_amount FROM m

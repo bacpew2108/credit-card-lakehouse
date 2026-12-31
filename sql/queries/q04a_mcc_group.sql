@@ -8,5 +8,6 @@ SELECT
     round(100 * CAST(sum(total_amount) AS double) / sum(sum(total_amount)) OVER (), 2) AS pct_amount,
     round(CAST(sum(total_amount) AS double) / sum(txn_count), 2) AS avg_amount
 FROM gold.card.mart_mcc_monthly
+WHERE true /*[year] year(month)*/
 GROUP BY mcc_group
 ORDER BY total_amount DESC

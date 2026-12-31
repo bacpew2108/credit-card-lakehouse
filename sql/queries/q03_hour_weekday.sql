@@ -6,6 +6,7 @@
 WITH f AS (
     SELECT date_key, txn_hour, count(*) AS txn_count, sum(amount) AS total_amount
     FROM gold.card.fact_transaction
+    WHERE true /*[year] date_key / 10000*/ /*[quarter] 'Quý ' || CAST((date_key / 100 % 100 + 2) / 3 AS varchar)*/
     GROUP BY date_key, txn_hour
 )
 SELECT

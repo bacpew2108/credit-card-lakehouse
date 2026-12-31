@@ -8,6 +8,6 @@ SELECT
     sum(total_amount) AS total_amount,
     round(100 * CAST(sum(txn_count) AS double) / sum(sum(txn_count)) OVER (), 2) AS pct_txn
 FROM gold.card.mart_geo_monthly
-WHERE NOT is_online AND NOT is_foreign
+WHERE NOT is_online AND NOT is_foreign /*[year] year(month)*/
 GROUP BY merchant_state
 ORDER BY txn_count DESC

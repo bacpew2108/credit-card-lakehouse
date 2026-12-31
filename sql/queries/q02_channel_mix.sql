@@ -9,5 +9,6 @@ SELECT
 FROM gold.card.mart_monthly_kpi AS k
 CROSS JOIN UNNEST(ARRAY['Swipe', 'Chip', 'Online'],
                   ARRAY[k.swipe_count, k.chip_count, k.online_count]) AS c (channel, n)
+WHERE true /*[quarter] 'Quý ' || CAST(quarter(k.month) AS varchar)*/
 GROUP BY year(k.month), c.channel
 ORDER BY year, channel
